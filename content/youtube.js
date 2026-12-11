@@ -29,8 +29,8 @@
     const g = gen;
     const loop = () => {
       if (g !== gen) return;
-      if (yt.track || tries++ > 20) {
-        if (!yt.track && yt.status === 'loading') setStatus('nosubs');
+      if ((yt.tracks && yt.tracks.length) || yt.cues.length || tries++ > 20) {
+        if (!yt.track && !yt.cues.length && yt.status === 'loading') setStatus('nosubs');
         return;
       }
       ask(); waitTimer = setTimeout(loop, 500);
@@ -39,20 +39,39 @@
   }
 
   function onTracks(d) {
-    if (yt.track || d.videoId !== yt.videoId) return; // response của video cũ → đợi lần sau
-    if (!d.tracks.length) { clearTimeout(waitTimer); return setStatus('nosubs'); }
+    if (d.videoId !== yt.videoId) return; // response của video cũ → đợi lần sau
+    if (yt.tracks && yt.tracks.length) return;
+    if (!d.tracks.length) { if (!yt.cues.length) { clearTimeout(waitTimer); setStatus('nosubs'); } return; }
     yt.tracks = d.tracks;
+    if (yt.cues.length) { // phụ đề đã về trước: chỉ cập nhật danh sách/track
+      yt.track = d.tracks.find((t) => t.lang === yt.srcLang && (t.kind === 'asr') === yt.srcKey.endsWith('true')) || yt.track;
+      return notify('status');
+    }
     const A = ST.base(ST.s.langA);
-    const manual = d.tracks.filter((t) => t.kind !== 'asr');
-    const pick = manual.find((t) => ST.base(t.lang) !== A) || d.tracks.find((t) => t.kind === 'asr') || manual[0];
-    yt.track = pick;
-    clearTimeout(waitTimer);
-    setStatus('loading', 'Đang tải phụ đề ' + pick.name + '…');
-    cmd('enable', { lang: pick.lang, kind: pick.kind });
+    const T = d.tracks;
+    const find = (c) => c && (T.find((t) => t.lang === c.lang && t.kind === c.kind) || T.find((t) => t.lang === c.lang));
+    // ưu tiên: track người dùng đang bật > track mặc định theo âm thanh gốc > asr (ngôn ngữ nói) > thủ công khác langA
+    const pick = find(d.current) || T[d.defaultIdx] || T.find((t) => t.kind === 'asr') ||
+      T.find((t) => ST.base(t.lang) !== A) || T[0];
+    yt.userPick = false;
+    requestTrack(pick);
+  }
+
+  function requestTrack(t) {
+    gen++;
     const g = gen;
+    clearTimeout(waitTimer);
+    yt.track = t; yt.cues = []; yt.srcKey = null; yt.active = -1; renderOverlay();
+    setStatus('loading', 'Đang tải phụ đề ' + t.name + '…');
+    cmd('enable', { lang: t.lang, kind: t.kind });
+    // chưa nhận được (player dùng cache) → nạp lại module phụ đề, rồi báo lỗi nếu vẫn không có
     waitTimer = setTimeout(() => {
-      if (g === gen && !yt.cues.length) setStatus('error', 'Chưa nhận được phụ đề. Thử bấm nút CC trên video hoặc ↻.');
-    }, 10000);
+      if (g !== gen || yt.cues.length) return;
+      cmd('enable', { lang: t.lang, kind: t.kind, reload: true });
+      waitTimer = setTimeout(() => {
+        if (g === gen && !yt.cues.length) setStatus('error', 'Chưa nhận được phụ đề. Thử bấm nút CC trên video hoặc ↻.');
+      }, 8000);
+    }, 3500);
   }
 
   // ---------- Parse ----------
@@ -104,15 +123,19 @@
     const p = u.searchParams;
     if (p.get('tlang') || p.get('v') !== yt.videoId || !d.text) return; // bỏ track tự dịch của YouTube / video khác
     const lang = p.get('lang') || (yt.track && yt.track.lang) || 'auto';
-    const asr = p.get('kind') === 'asr';
+    // URL thật dùng caps=asr / kind=asr không nhất quán → xác định asr theo danh sách track
+    const kindParam = p.get('kind');
+    const same = (yt.tracks || []).filter((t) => t.lang === lang);
+    let tr = same.find((t) => kindParam != null ? t.kind === kindParam : yt.track && t.kind === yt.track.kind && t.lang === yt.track.lang) || same[0];
+    const asr = kindParam === 'asr' || (tr ? tr.kind === 'asr' : false);
+    if (yt.userPick && yt.track && yt.track.lang !== lang) return; // người dùng đã chọn track khác, bỏ response cũ
     if (yt.cues.length && yt.srcKey === lang + asr) return;
-    if (yt.track && yt.track.lang && (yt.track.lang !== lang || (yt.track.kind === 'asr') !== asr) && yt.tracks.length) return; // response của track khác
+    if (tr) yt.track = tr; else yt.track = { lang, kind: asr ? 'asr' : '', name: ST.langName(lang) };
     let cues;
     try { cues = parse(d.text, asr); } catch (e) { return setStatus('error', 'Lỗi đọc phụ đề: ' + e.message); }
     if (!cues.length) return;
     clearTimeout(waitTimer);
     yt.cues = cues; yt.srcLang = lang; yt.srcKey = lang + asr; yt.active = -1;
-    if (!yt.track) yt.track = { lang, kind: asr ? 'asr' : '', name: lang };
     setStatus('ready', ST.langName(lang) + (asr ? ' (tự động)' : '') + ' · ' + cues.length + ' câu');
     applyNativeHide();
     translateAll();
@@ -213,14 +236,7 @@
   yt.retranslate = (engine) => { if (yt.cues.length) { gen++; translateAll(engine); } };
   yt.reload = () => start(true);
   // đổi track gốc (vd. English tự động → English thủ công)
-  yt.selectTrack = (t) => {
-    gen++; clearTimeout(waitTimer);
-    yt.track = t; yt.cues = []; yt.srcKey = null; yt.active = -1; renderOverlay();
-    setStatus('loading', 'Đang tải phụ đề ' + t.name + '…');
-    cmd('enable', { lang: t.lang, kind: t.kind });
-    const g = gen;
-    waitTimer = setTimeout(() => { if (g === gen && !yt.cues.length) setStatus('error', 'Chưa nhận được phụ đề. Bấm CC trên video hoặc ↻.'); }, 10000);
-  };
+  yt.selectTrack = (t) => { yt.userPick = true; requestTrack(t); };
 
   window.addEventListener('message', (e) => {
     const d = e.data;

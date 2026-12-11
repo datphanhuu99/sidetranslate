@@ -35,9 +35,23 @@
     try { pr = p && p.getPlayerResponse && p.getPlayerResponse(); } catch (e) {}
     const list = pr && pr.captions && pr.captions.playerCaptionsTracklistRenderer &&
       pr.captions.playerCaptionsTracklistRenderer.captionTracks || [];
+    const r = pr && pr.captions && pr.captions.playerCaptionsTracklistRenderer || {};
+    // track mặc định theo âm thanh gốc của video
+    let defaultIdx = -1;
+    try {
+      const at = (r.audioTracks || [])[r.defaultAudioTrackIndex || 0];
+      if (at && at.defaultCaptionTrackIndex != null) defaultIdx = at.defaultCaptionTrackIndex;
+      else if (at && at.captionTrackIndices) defaultIdx = at.captionTrackIndices[0];
+    } catch (e) {}
+    // track player đang bật (người dùng đã bấm CC)
+    let current = null;
+    try {
+      const c = p.getOption && p.getOption('captions', 'track');
+      if (c && c.languageCode) current = { lang: c.languageCode, kind: c.kind || '' };
+    } catch (e) {}
     return {
-      videoId: pr && pr.videoDetails && pr.videoDetails.videoId,
-      tracks: list.map((t) => ({ lang: t.languageCode, kind: t.kind || '', name: t.name && (t.name.simpleText || (t.name.runs || []).map((r) => r.text).join('')) || t.languageCode, vss: t.vssId }))
+      videoId: pr && pr.videoDetails && pr.videoDetails.videoId, defaultIdx, current,
+      tracks: list.map((t) => ({ lang: t.languageCode, kind: t.kind || '', name: t.name && (t.name.simpleText || (t.name.runs || []).map((x) => x.text).join('')) || t.languageCode, vss: t.vssId }))
     };
   }
 
@@ -49,12 +63,18 @@
     if (!p) return;
     if (d.cmd === 'enable') {
       try {
+        // nạp lại module để player tải phụ đề lại (bắt được qua hook kể cả khi đã cache)
+        if (d.reload && p.unloadModule) p.unloadModule('captions');
         p.loadModule && p.loadModule('captions');
-        const list = (p.getOption && p.getOption('captions', 'tracklist')) || [];
-        const want = list.find((t) => t.languageCode === d.lang && ((t.kind || '') === (d.kind || ''))) ||
-          list.find((t) => t.languageCode === d.lang) || list[0];
-        if (want) p.setOption('captions', 'track', want);
-        else if (p.toggleSubtitlesOn) p.toggleSubtitlesOn();
+        setTimeout(() => {
+          try {
+            const list = (p.getOption && p.getOption('captions', 'tracklist')) || [];
+            const want = list.find((t) => t.languageCode === d.lang && ((t.kind || '') === (d.kind || ''))) ||
+              list.find((t) => t.languageCode === d.lang) || list[0];
+            if (want) p.setOption('captions', 'track', want);
+            else if (p.toggleSubtitlesOn) p.toggleSubtitlesOn();
+          } catch (err) { post({ type: 'error', message: String(err) }); }
+        }, d.reload ? 300 : 0);
       } catch (err) { post({ type: 'error', message: String(err) }); }
     }
     if (d.cmd === 'seek') { p.seekTo(d.t, true); p.playVideo && p.playVideo(); }
