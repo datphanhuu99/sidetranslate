@@ -12,7 +12,7 @@ Extension Chrome/Edge (MV3, không cần build): dịch bằng sidebar trái/ph�
 - `background.js`: gọi Google Translate free / Gemini, cache, context menu, phím tắt.
 - `langs.js`: danh sách ngôn ngữ + setting mặc định.
 - `content/core.js`: biến chung `ST` (settings, `ST.translate`, Shadow DOM host, lưu từ vựng). Engine built-in (Translator API) chạy ở đây, lỗi thì dùng Google.
-- `content/selection.js`, `sidebar.js` (tab Dịch / Từng từ / Phụ đề / Đã lưu), `page.js`, `input.js`.
+- `content/selection.js`, `sidebar.js` (tab Dịch / Phụ đề / Đã lưu), `page.js`, `input.js`.
 - `content/yt-main.js` (MAIN world): hook XHR/fetch `/api/timedtext`, điều khiển player. `content/youtube.js`: parse, dịch, overlay.
 - Đóng gói: `./package.sh`.
 

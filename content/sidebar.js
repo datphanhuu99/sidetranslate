@@ -1,4 +1,4 @@
-// Sidebar chèn vào trang: Dịch / Từng từ / Phụ đề / Đã lưu, đổi trái/phải
+// Sidebar chèn vào trang: Dịch / Phụ đề / Đã lưu, đổi trái/phải
 (() => {
   let ui = null, open = false, mode = null, pushStyle = null;
   const els = {};
@@ -48,12 +48,6 @@
     .row .acts { display: flex; opacity: 0; transition: opacity .15s; }
     .row:hover .acts { opacity: 1; }
 
-    .words { padding: 4px; }
-    .word { display: grid; grid-template-columns: minmax(80px, 38%) 1fr auto; align-items: center; gap: 10px;
-      padding: 7px 8px; border-radius: var(--radius-s); }
-    .word:hover { background: var(--bg-hover); }
-    .word b { font-weight: 600; } .word span { color: var(--trans); }
-    .word .acts { display: flex; }
 
     .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); padding: 4px 6px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: none; }
@@ -205,7 +199,7 @@
         ST.btn('settings', '', { title: 'Cài đặt', onclick: () => chrome.runtime.sendMessage({ type: 'openOptions' }) }),
         ST.btn('x', '', { title: 'Đóng (Alt+S)', onclick: () => toggle(false) })),
       ST.el('div', { class: 'tabs' }, ST.el('div', { class: 'seg' },
-        tab('translate', 'languages', 'Dịch'), tab('words', 'whole-word', 'Từng từ'),
+        tab('translate', 'languages', 'Dịch'),
         tab('subtitle', 'captions', 'Phụ đề'), tab('vocab', 'bookmark', 'Đã lưu'))),
       els.body);
     ui.root.append(els.panel);
@@ -228,7 +222,7 @@
     mode = m;
     for (const k in els.tabs) els.tabs[k].classList.toggle('on', k === m);
     els.body.replaceChildren();
-    ({ translate: renderTranslate, words: renderWords, subtitle: renderSubtitle, vocab: renderVocab })[m]();
+    ({ translate: renderTranslate, subtitle: renderSubtitle, vocab: renderVocab })[m]();
   }
 
   function langSelect(value) {
@@ -322,43 +316,6 @@
       await chrome.storage.local.set({ history: h });
       if (mode === 'translate' && els.showHist) els.showHist();
     }, 1500);
-  }
-
-  // ---------- Từng từ ----------
-  let wordsText = '';
-  function renderWords() {
-    const ta = ST.el('textarea', { class: 'field', placeholder: 'Nhập câu hoặc đoạn văn để tra từng từ…', style: 'min-height:80px' });
-    ta.value = wordsText;
-    const toSel = langSelect('auto');
-    const list = ST.el('div', { class: 'list' });
-    const box = ST.el('div', { class: 'card words' }, list);
-    const run = async () => {
-      wordsText = ta.value;
-      const seg = new Intl.Segmenter(undefined, { granularity: 'word' });
-      const words = [...new Set([...seg.segment(ta.value)].filter((s) => s.isWordLike).map((s) => s.segment.toLowerCase()))].slice(0, 200);
-      if (!words.length) { box.style.display = 'none'; return; }
-      box.style.display = '';
-      list.replaceChildren(...loading());
-      try {
-        let to = toSel.value;
-        if (to === 'auto') to = (await ST.translate(ta.value.slice(0, 300))).to;
-        const r = await ST.translate(words, { to });
-        list.replaceChildren(...words.map((w, i) => {
-          const star = ST.btn('star', '', { cls: 'sm', title: 'Lưu', onclick: async () => {
-            await ST.saveVocab({ text: w, translation: r.translations[i], from: r.detected[i], to }); star.classList.add('active');
-          } });
-          return ST.el('div', { class: 'word' }, ST.el('b', { text: w }), ST.el('span', { text: r.translations[i] }),
-            ST.el('div', { class: 'acts' }, ST.btn('volume-2', '', { cls: 'sm', title: 'Nghe', onclick: () => ST.speak(w, r.detected[i]) }), star));
-        }));
-      } catch (e) { list.replaceChildren(ST.el('div', { class: 'err', style: 'padding:8px', text: e.message })); }
-    };
-    let timer;
-    ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 600); });
-    toSel.onchange = run;
-    els.body.append(ST.el('div', { class: 'langbar' }, ST.el('div', { class: 'det', text: 'Tách từng từ' }), ST.el('span', { class: 'muted' }, ST.icon('arrow-right', 14)), toSel),
-      ST.el('div', { class: 'card input' }, ta), box);
-    box.style.display = 'none';
-    if (wordsText.trim()) run(); else setTimeout(() => ta.focus(), 0);
   }
 
   // ---------- Phụ đề ----------
@@ -518,7 +475,6 @@
 
   ST.sidebarText = (text) => {
     toggle(true);
-    if (mode === 'words') { wordsText = text; setMode('words'); return; }
     lastText = text; setMode('translate');
   };
 
