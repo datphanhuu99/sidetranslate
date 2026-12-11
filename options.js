@@ -1,5 +1,5 @@
 (async () => {
-  document.getElementById('theme').textContent = ST_THEME_CSS;
+  document.getElementById('theme').textContent = stFontCSS('') + ST_THEME_CSS;
   for (const el of document.querySelectorAll('[data-icon]')) el.append(stIcon(el.dataset.icon));
 
   const s = Object.assign({}, ST_DEFAULTS, await chrome.storage.sync.get(null));

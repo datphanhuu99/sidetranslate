@@ -1,5 +1,5 @@
 (async () => {
-  document.getElementById('theme').textContent = ST_THEME_CSS;
+  document.getElementById('theme').textContent = stFontCSS('') + ST_THEME_CSS;
   const $ = (id) => document.getElementById(id);
   $('logo').append(stIcon('languages'));
   [['i1', 'panel-right'], ['i2', 'globe'], ['i3', 'book-open'], ['i4', 'mouse-pointer-click']].forEach(([id, ic]) => $(id).append(stIcon(ic)));

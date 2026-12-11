@@ -17,7 +17,7 @@
   function start(force) {
     const id = currentId();
     gen++;
-    yt.cues = []; yt.active = -1; yt.track = null; yt.videoId = id; yt.engine = undefined;
+    yt.cues = []; yt.active = -1; yt.track = null; yt.tracks = []; yt.videoId = id; yt.engine = undefined;
     renderOverlay();
     clearTimeout(waitTimer);
     if (!id) return setStatus('idle');
@@ -41,6 +41,7 @@
   function onTracks(d) {
     if (yt.track || d.videoId !== yt.videoId) return; // response của video cũ → đợi lần sau
     if (!d.tracks.length) { clearTimeout(waitTimer); return setStatus('nosubs'); }
+    yt.tracks = d.tracks;
     const A = ST.base(ST.s.langA);
     const manual = d.tracks.filter((t) => t.kind !== 'asr');
     const pick = manual.find((t) => ST.base(t.lang) !== A) || d.tracks.find((t) => t.kind === 'asr') || manual[0];
@@ -105,6 +106,7 @@
     const lang = p.get('lang') || (yt.track && yt.track.lang) || 'auto';
     const asr = p.get('kind') === 'asr';
     if (yt.cues.length && yt.srcKey === lang + asr) return;
+    if (yt.track && yt.track.lang && (yt.track.lang !== lang || (yt.track.kind === 'asr') !== asr) && yt.tracks.length) return; // response của track khác
     let cues;
     try { cues = parse(d.text, asr); } catch (e) { return setStatus('error', 'Lỗi đọc phụ đề: ' + e.message); }
     if (!cues.length) return;
@@ -145,7 +147,7 @@
   const OCSS = `
     .wrap { position: absolute; left: 0; right: 0; bottom: 12%; display: flex; justify-content: center; pointer-events: none; }
     .box { max-width: 86%; text-align: center; pointer-events: auto; }
-    .box { font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-weight: 500; }
+    .box { font-family: "ST Inter", "Inter", "Segoe UI", system-ui, sans-serif; font-weight: 500; }
     .line { display: inline; background: rgba(12,12,18,.78); color: #fff; padding: 3px 10px; border-radius: 6px;
       line-height: 1.55; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
     .o { opacity: .85; }
@@ -154,6 +156,7 @@
   function ensureOverlay() {
     const player = document.getElementById('movie_player');
     if (!player) return null;
+    ST.loadFont();
     if (!overlayHost || !player.contains(overlayHost)) {
       overlayHost && overlayHost.remove();
       overlayHost = document.createElement('div');
@@ -209,6 +212,15 @@
   yt.toggleOverlay = () => { yt.overlay = !yt.overlay; applyNativeHide(); renderOverlay(); };
   yt.retranslate = (engine) => { if (yt.cues.length) { gen++; translateAll(engine); } };
   yt.reload = () => start(true);
+  // đổi track gốc (vd. English tự động → English thủ công)
+  yt.selectTrack = (t) => {
+    gen++; clearTimeout(waitTimer);
+    yt.track = t; yt.cues = []; yt.srcKey = null; yt.active = -1; renderOverlay();
+    setStatus('loading', 'Đang tải phụ đề ' + t.name + '…');
+    cmd('enable', { lang: t.lang, kind: t.kind });
+    const g = gen;
+    waitTimer = setTimeout(() => { if (g === gen && !yt.cues.length) setStatus('error', 'Chưa nhận được phụ đề. Bấm CC trên video hoặc ↻.'); }, 10000);
+  };
 
   window.addEventListener('message', (e) => {
     const d = e.data;

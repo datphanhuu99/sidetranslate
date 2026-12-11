@@ -20,7 +20,9 @@ Extension Chrome/Edge (MV3, không cần build): dịch bằng sidebar trái/ph�
 - `ui-theme.js`: hệ màu/chữ/component (sáng + tối) dùng chung cho Shadow DOM, popup, options. Sửa màu ở đây.
 - `icons.js`: icon Lucide (ISC, `vendor/LUCIDE-LICENSE`), tạo bằng `stIcon(name)` / `ST.btn(icon, label)`. Thêm icon: lấy từ gói `lucide-static`.
 - `popup.html`: popup khi bấm icon; `content/fab.js`: nút nổi kéo thả.
-- Không dùng asset/code của Paralate (extension thương mại).
+- Font Inter (OFL, `fonts/INTER-OFL-LICENSE`), khai báo `@font-face` ở document qua `ST.loadFont()` vì Shadow DOM không nhận.
+- Tab Phụ đề: gom câu thành đoạn (Thu gọn/Mở rộng), đoạn đang phát nổi lên, câu đang nói màu `--live`; trạng thái xem lưu ở `storage.local.subView`.
+- Không dùng asset/code của Paralate hay youtube-subtitles-tool (trích từ extension của người khác, không có license).
 
 ## Ghi chú
 - Tự động: text ở ngôn ngữ A → B, còn lại → A. Gemini chỉ dùng khi bấm ✦.

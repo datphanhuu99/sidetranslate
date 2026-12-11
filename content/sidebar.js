@@ -20,7 +20,7 @@
     .head { display: flex; align-items: center; gap: 2px; padding: 12px 10px 10px 14px; }
     .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; font-weight: 650; font-size: 15px; letter-spacing: -.01em; }
     .tabs { padding: 0 12px 12px; }
-    .body { flex: 1; overflow: auto; padding: 0 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .body { position: relative; flex: 1; overflow: auto; padding: 0 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 
     .langbar { display: flex; align-items: center; gap: 6px; }
     .langbar .det { flex: 1; min-width: 0; height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 10px;
@@ -55,19 +55,43 @@
     .word b { font-weight: 600; } .word span { color: var(--trans); }
     .word .acts { display: flex; }
 
-    .tool { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; }
-    .status { margin-right: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); min-width: 0; }
+    .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); padding: 4px 6px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: none; }
-    .dot.ok { background: var(--success); } .dot.load { background: #f59e0b; } .dot.bad { background: var(--danger); }
-    .cues { display: flex; flex-direction: column; gap: 2px; }
-    .cue { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 8px 10px; border-radius: var(--radius-s); cursor: pointer; }
-    .cue:hover { background: var(--bg-hover); }
-    .cue.active { background: var(--accent-soft); }
-    .cue .t { font: 500 11px/20px ui-monospace, monospace; color: var(--text-3); }
-    .cue.active .t { color: var(--accent-text); }
-    .cue .o { font-size: 13px; color: var(--text-2); } .cue .tr { font-size: 14px; color: var(--text); }
-    .cue.active .tr { color: var(--accent-text); font-weight: 500; }
+    .dot.load { background: #f59e0b; } .dot.bad { background: var(--danger); }
+    .subhead { position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px;
+      margin: 0 -12px; padding: 0 12px 8px; background: var(--bg-soft); }
+    .trackbox { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .trackbox select.track { width: 100%; font-weight: 600; border: 0; background-color: transparent; padding-left: 0; height: 24px; box-shadow: none !important; }
+    .toolbar { display: flex; padding: 4px; gap: 2px; }
+    .tb { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px 6px;
+      border: 0; background: transparent; color: var(--text-2); border-radius: 8px; cursor: pointer; font: 500 11px/1 var(--font); }
+    .tb svg.i { width: 18px; height: 18px; }
+    .tb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .tb:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+    .tb.on { color: var(--accent-text); }
+    .tb:disabled { opacity: .35; cursor: default; }
+    .more { position: relative; flex: 1; display: flex; }
+    .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: none; flex-direction: column; align-items: stretch;
+      min-width: 210px; padding: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-l); }
+    .menu.open { display: flex; }
+    .menu .btn { justify-content: flex-start; }
 
+    .transcript { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+    .para { padding: 10px 12px; border-radius: var(--radius); cursor: pointer; color: var(--text-3);
+      font-size: 14px; line-height: 1.6; transition: background .25s, color .25s, font-size .2s; }
+    .para:hover { color: var(--text-2); }
+    .para .ts { font: 500 11px/1 ui-monospace, monospace; margin-bottom: 6px; color: var(--text-3); }
+    .para .trp { margin-top: 4px; }
+    .v-orig .trp, .v-tr .orig { display: none; }
+    .v-tr .trp { margin-top: 0; }
+    .v-both .trp { font-size: .92em; }
+    .para.active { background: var(--bg); box-shadow: var(--shadow); color: var(--text); font-size: 16.5px; font-weight: 600; line-height: 1.55; }
+    .para.active .ts { color: var(--accent-text); }
+    .c { border-radius: 3px; transition: color .2s; }
+    .c:hover { text-decoration: underline; text-decoration-color: var(--border-strong); }
+    .para.active .c.future { color: var(--text-3); }
+    .para.active .c.now { color: var(--live); }
+    .v-both .para.active .trp .c.now { color: var(--live); opacity: .85; }
     .empty { text-align: center; padding: 36px 16px; color: var(--text-3); }
     .empty svg.i { width: 28px; height: 28px; margin-bottom: 8px; color: var(--text-3); }
     .empty b { display: block; color: var(--text-2); font-weight: 600; margin-bottom: 4px; }
@@ -96,7 +120,13 @@
     ui.host.style.display = open ? '' : 'none';
     if (!pushStyle) { pushStyle = document.createElement('style'); pushStyle.setAttribute(ST.HOST_ATTR, 'push'); }
     if (open && ST.s.sidebarPush) {
-      pushStyle.textContent = `html { margin-${side}: ${w}px !important; }`;
+      // thu hẹp trang: html + các thanh cố định phổ biến (YouTube masthead, guide)
+      let css = `html { margin-${side}: ${w}px !important; width: auto !important; min-width: 0 !important; }`;
+      if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+        css += `#masthead-container.ytd-app, ytd-app #masthead-container { width: auto !important; left: ${side === 'left' ? w : 0}px !important; right: ${side === 'right' ? w : 0}px !important; }`;
+        if (side === 'left') css += `tp-yt-app-drawer#guide, ytd-mini-guide-renderer { left: ${w}px !important; }`;
+      }
+      pushStyle.textContent = css;
       if (!pushStyle.isConnected) document.documentElement.append(pushStyle);
     } else pushStyle.remove();
     ST.fabUpdate && ST.fabUpdate();
@@ -139,6 +169,8 @@
       els.body);
     ui.root.append(els.panel);
     ['keydown', 'keyup', 'keypress'].forEach((t) => ui.host.addEventListener(t, (e) => e.stopPropagation()));
+    els.body.addEventListener('wheel', () => (userScrollAt = Date.now()), { passive: true });
+    els.body.addEventListener('touchmove', () => (userScrollAt = Date.now()), { passive: true });
   }
 
   function toggle(force) {
@@ -289,51 +321,130 @@
   }
 
   // ---------- Phụ đề ----------
-  let cueEls = [];
+  // Gom nhiều câu thành đoạn; đoạn đang phát nổi lên, câu đang nói tô màu, phần sắp tới mờ.
+  const PARA_LEVELS = [1, 2, 3, 5, 8];
+  const sv = { showTr: true, view: 'both', ts: false, para: 2 }; // view: both | tr
+  let paras = [], cueSpan = [], trSpan = [], cuePara = [], curPara = -1, curCue = -1, userScrollAt = 0, subList = null;
+  chrome.storage.local.get('subView').then(({ subView }) => Object.assign(sv, subView || {}));
+  const saveSv = () => chrome.storage.local.set({ subView: sv });
+
+  function groupParas(cues) {
+    const n = PARA_LEVELS[sv.para], out = [];
+    let cur = null;
+    cues.forEach((c, i) => {
+      const gap = cur ? c.start - cues[i - 1].end : 0;
+      if (!cur || cur.idx.length >= n || gap > 3) { cur = { start: c.start, idx: [] }; out.push(cur); }
+      cur.idx.push(i);
+    });
+    return out;
+  }
+
+  function toolBtn(icon, label, on, onclick, disabled) {
+    const b = ST.el('button', { type: 'button', class: 'tb' + (on ? ' on' : ''), title: label }, ST.icon(icon), ST.el('span', { text: label }));
+    if (disabled) b.disabled = true;
+    b.addEventListener('click', onclick);
+    return b;
+  }
+
   function renderSubtitle() {
-    cueEls = [];
+    cueSpan = []; trSpan = []; cuePara = []; paras = []; curPara = curCue = -1; subList = null;
     const yt = ST.yt;
     if (!isYoutubeWatch() || !yt) {
       els.body.append(empty('monitor-play', 'Chưa có video', 'Mở một video YouTube để xem phụ đề song ngữ ở đây.'));
       return;
     }
-    const st = { loading: ['load', yt.message || 'Đang tải phụ đề…'], idle: ['', yt.message || 'Chưa tải'], nosubs: ['bad', 'Video không có phụ đề'],
-      error: ['bad', yt.message], ready: ['ok', yt.message] }[yt.status] || ['', ''];
-    els.body.append(ST.el('div', { class: 'card tool' },
-      ST.el('div', { class: 'status' }, yt.status === 'loading' ? ST.el('span', { class: 'spinner' }) : ST.el('span', { class: 'dot ' + st[0] }),
-        ST.el('span', { text: st[1], style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' })),
-      ST.btn(yt.overlay ? 'eye' : 'eye-off', '', { cls: 'sm', title: yt.overlay ? 'Ẩn phụ đề trên video' : 'Hiện phụ đề trên video', onclick: () => { yt.toggleOverlay(); setMode('subtitle'); } }),
-      ST.btn('sparkles', '', { cls: 'sm ai', title: 'Dịch lại bằng Gemini', onclick: () => yt.retranslate('gemini') }),
-      ST.btn('rotate-cw', '', { cls: 'sm', title: 'Tải lại phụ đề', onclick: () => yt.reload() })));
-    if (yt.status === 'nosubs') {
-      els.body.append(empty('captions', 'Không có phụ đề', 'Dùng tab Dịch để tự nhập nội dung.'),
+    // chọn track gốc
+    const tracks = yt.tracks || [];
+    const trackSel = ST.el('select', { class: 'field sm track' },
+      tracks.length ? tracks.map((t, i) => ST.el('option', { value: i, text: t.name + (t.kind === 'asr' && !/auto|tự động/i.test(t.name) ? ' (tự động)' : '') }))
+        : ST.el('option', { text: yt.track ? yt.track.name : '—' }));
+    const ti = tracks.findIndex((t) => yt.track && t.lang === yt.track.lang && t.kind === yt.track.kind);
+    if (ti >= 0) trackSel.value = ti;
+    trackSel.onchange = () => yt.selectTrack(tracks[+trackSel.value]);
+
+    const rerender = () => setMode('subtitle');
+    const more = ST.el('div', { class: 'menu' },
+      ST.btn('sparkles', 'Dịch lại bằng Gemini', { cls: 'sm ai', onclick: () => { more.classList.remove('open'); yt.retranslate('gemini'); } }),
+      ST.btn(yt.overlay ? 'eye-off' : 'eye', yt.overlay ? 'Ẩn phụ đề trên video' : 'Hiện phụ đề trên video', { cls: 'sm', onclick: () => { yt.toggleOverlay(); rerender(); } }),
+      ST.btn('rotate-cw', 'Tải lại phụ đề', { cls: 'sm', onclick: () => yt.reload() }),
+      ST.btn('download', 'Tải transcript (.txt)', { cls: 'sm', onclick: () => {
+        const txt = yt.cues.map((c) => '[' + fmt(c.start) + '] ' + c.text + (c.tr ? '\n    ' + c.tr : '')).join('\n');
+        ST.el('a', { href: URL.createObjectURL(new Blob([txt], { type: 'text/plain' })), download: 'transcript.txt' }).click();
+      } }));
+    const moreBtn = toolBtn('ellipsis', 'Thêm', false, (e) => { e.stopPropagation(); more.classList.toggle('open'); });
+    els.body.append(ST.el('div', { class: 'subhead' },
+      ST.el('div', { class: 'card trackbox' }, ST.el('div', { class: 'label', text: 'Bản gốc' }), trackSel),
+      ST.el('div', { class: 'card toolbar' },
+        toolBtn('languages', 'Dịch', sv.showTr, () => { sv.showTr = !sv.showTr; saveSv(); rerender(); }),
+        toolBtn('rows-2', sv.view === 'tr' ? 'Chỉ dịch' : 'Song ngữ', false, () => { sv.view = sv.view === 'tr' ? 'both' : 'tr'; saveSv(); rerender(); }, !sv.showTr),
+        toolBtn('clock', 'Mốc giờ', sv.ts, () => { sv.ts = !sv.ts; saveSv(); rerender(); }),
+        toolBtn('fold-vertical', 'Thu gọn', false, () => { if (sv.para > 0) { sv.para--; saveSv(); rerender(); } }, sv.para === 0),
+        toolBtn('unfold-vertical', 'Mở rộng', false, () => { if (sv.para < PARA_LEVELS.length - 1) { sv.para++; saveSv(); rerender(); } }, sv.para === PARA_LEVELS.length - 1),
+        ST.el('div', { class: 'more' }, moreBtn, more))));
+    if (!ui.menuClose) { ui.menuClose = true; ui.root.addEventListener('click', () => ui.root.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open'))); }
+
+    if (yt.status !== 'ready') {
+      const msg = { loading: ['load', yt.message || 'Đang tải phụ đề…'], idle: ['', yt.message || 'Chưa tải phụ đề'],
+        nosubs: ['bad', 'Video không có phụ đề'], error: ['bad', yt.message] }[yt.status] || ['', ''];
+      els.body.append(ST.el('div', { class: 'status' }, yt.status === 'loading' ? ST.el('span', { class: 'spinner' }) : ST.el('span', { class: 'dot ' + msg[0] }), ST.el('span', { text: msg[1] })));
+      if (yt.status === 'nosubs') els.body.append(empty('captions', 'Không có phụ đề', 'Dùng tab Dịch để tự nhập nội dung.'),
         ST.el('div', { style: 'text-align:center' }, ST.btn('languages', 'Mở tab Dịch', { cls: 'outline', onclick: () => setMode('translate') })));
       return;
     }
-    if (yt.status !== 'ready') return;
-    const list = ST.el('div', { class: 'cues' });
-    yt.cues.forEach((c) => {
-      const tr = ST.el('div', { class: 'tr', text: c.tr || '' });
-      const e = ST.el('div', { class: 'cue', onclick: () => yt.seek(c.start) },
-        ST.el('div', { class: 't', text: fmt(c.start) }),
-        ST.el('div', {}, ST.el('div', { class: 'o', text: c.text }), tr));
-      e._tr = tr; cueEls.push(e); list.append(e);
+
+    subList = ST.el('div', { class: 'transcript ' + (sv.showTr ? 'v-' + sv.view : 'v-orig') });
+    paras = groupParas(yt.cues);
+    paras.forEach((p, pi) => {
+      const orig = ST.el('div', { class: 'orig' }), tr = ST.el('div', { class: 'trp' });
+      p.idx.forEach((i) => {
+        const c = yt.cues[i];
+        const so = ST.el('span', { class: 'c', text: c.text + ' ' }), st = ST.el('span', { class: 'c', text: (c.tr || '') + ' ' });
+        so.onclick = st.onclick = (e) => { e.stopPropagation(); yt.seek(c.start); };
+        cueSpan[i] = so; trSpan[i] = st; cuePara[i] = pi;
+        orig.append(so); tr.append(st);
+      });
+      p.el = ST.el('div', { class: 'para', onclick: () => yt.seek(p.start) },
+        sv.ts ? ST.el('div', { class: 'ts', text: fmt(p.start) }) : null, orig, tr);
+      subList.append(p.el);
     });
-    els.body.append(list);
+    els.body.append(subList);
     highlight(yt.active, true);
   }
-  const fmt = (t) => { t = Math.floor(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+
+  const fmt = (t) => {
+    t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = String(t % 60).padStart(2, '0');
+    return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s;
+  };
+
   function highlight(i, scroll) {
-    cueEls.forEach((e, k) => e.classList.toggle('active', k === i));
-    if (cueEls[i] && scroll) cueEls[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (!subList) return;
+    const pi = i >= 0 ? cuePara[i] : -1;
+    if (pi !== curPara) {
+      if (paras[curPara]) { paras[curPara].el.classList.remove('active'); paras[curPara].idx.forEach((k) => setCue(k, '')); }
+      curPara = pi;
+      if (paras[pi]) paras[pi].el.classList.add('active');
+    }
+    curCue = i;
+    if (paras[pi]) {
+      paras[pi].idx.forEach((k) => setCue(k, k < i ? 'past' : k === i ? 'now' : 'future'));
+      if (scroll && Date.now() - userScrollAt > 3500) {
+        const body = els.body, el = paras[pi].el;
+        const head = body.querySelector('.subhead');
+        const top = el.offsetTop - (head ? head.offsetHeight : 0) - (body.clientHeight - (head ? head.offsetHeight : 0)) * 0.2;
+        body.scrollTo({ top, behavior: 'smooth' });
+      }
+    }
+  }
+  function setCue(k, cls) {
+    cueSpan[k].className = 'c ' + cls; trSpan[k].className = 'c ' + cls;
   }
 
   ST.sidebarSubs = (what) => {
     if (!open) return;
     const yt = ST.yt;
     if (what === 'active') { if (mode === 'subtitle') highlight(yt.active, true); return; }
-    if (what === 'translations' && mode === 'subtitle' && cueEls.length === yt.cues.length) {
-      yt.cues.forEach((c, i) => (cueEls[i]._tr.textContent = c.tr || '')); return;
+    if (what === 'translations' && mode === 'subtitle' && subList) {
+      yt.cues.forEach((c, i) => { if (trSpan[i]) trSpan[i].textContent = (c.tr || '') + ' '; }); return;
     }
     if (mode === 'subtitle') setMode('subtitle');
     else if (what === 'ready' && isYoutubeWatch() && mode === 'translate' && !lastText) setMode('subtitle');

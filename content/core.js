@@ -99,6 +99,7 @@ ST.isOurs = (node) => {
 
 // Tạo host Shadow DOM để UI không bị CSS của trang ảnh hưởng
 ST.makeHost = (name, css) => {
+  ST.loadFont();
   const host = document.createElement('div');
   host.setAttribute(ST.HOST_ATTR, name);
   host.style.cssText = 'position: fixed; z-index: 2147483646;';
@@ -109,6 +110,13 @@ ST.makeHost = (name, css) => {
 };
 
 ST.BASE_CSS = ST_THEME_CSS;
+ST.loadFont = () => {
+  if (ST._font) return; ST._font = true;
+  const st = document.createElement('style');
+  st.setAttribute(ST.HOST_ATTR, 'font');
+  st.textContent = stFontCSS(chrome.runtime.getURL(''));
+  document.documentElement.append(st);
+};
 ST.icon = stIcon;
 // Nút chuẩn: ST.btn('copy', 'Copy', { onclick, title, cls: 'outline sm' }); label rỗng → nút chỉ có icon
 ST.btn = (icon, label, o = {}) => {

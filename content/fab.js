@@ -65,8 +65,8 @@
     if (!wrap) return;
     const sideOpen = ST.sidebarIsOpen && ST.sidebarIsOpen();
     let side = ST.s.fabSide || 'right';
-    // sidebar đang mở cùng phía → ẩn nút để khỏi đè
-    wrap.style.display = sideOpen && side === (ST.s.sidebarSide || 'right') ? 'none' : '';
+    // sidebar đang mở → ẩn nút để khỏi đè nội dung
+    wrap.style.display = sideOpen ? 'none' : '';
     wrap.className = 'wrap ' + side;
     wrap.style.top = Math.round((ST.s.fabY == null ? 0.62 : ST.s.fabY) * innerHeight) + 'px';
     wrap._page.classList.toggle('active', !!ST.pageOn);

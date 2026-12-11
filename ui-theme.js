@@ -1,12 +1,12 @@
 // Hệ thiết kế dùng chung: màu, chữ, component. Dùng trong Shadow DOM (content) và trang popup/options.
 var ST_THEME_CSS = `
 :host, :root {
-  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  --font: "ST Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
   --bg: #ffffff; --bg-soft: #f7f7fb; --bg-muted: #eef0f6; --bg-hover: #f0f1f8;
   --border: #e4e6ef; --border-strong: #d3d6e3;
   --text: #1b1d2a; --text-2: #5d6275; --text-3: #8b90a4;
   --accent: #5b5bd6; --accent-hover: #4b4bc6; --accent-soft: #ededfc; --accent-text: #4343b8;
-  --trans: #3f3fb0; --danger: #d93d42; --success: #1f9d55;
+  --live: #4d8a00; --trans: #3f3fb0; --danger: #d93d42; --success: #1f9d55;
   --radius-s: 8px; --radius: 12px; --radius-l: 16px;
   --shadow: 0 1px 2px rgba(20,22,40,.06), 0 8px 24px rgba(20,22,40,.10);
   --shadow-l: 0 2px 6px rgba(20,22,40,.08), 0 20px 48px rgba(20,22,40,.18);
@@ -19,7 +19,7 @@ var ST_THEME_CSS = `
     --border: #2e3041; --border-strong: #3b3e52;
     --text: #ececf3; --text-2: #a7aabd; --text-3: #767a90;
     --accent: #7c7cf0; --accent-hover: #8f8ff5; --accent-soft: #2a2a52; --accent-text: #aeaeff;
-    --trans: #b4b4ff; --danger: #f16b6f; --success: #4cc38a;
+    --live: #d4f53c; --trans: #b4b4ff; --danger: #f16b6f; --success: #4cc38a;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.45);
     --shadow-l: 0 2px 6px rgba(0,0,0,.4), 0 20px 48px rgba(0,0,0,.55);
   }
@@ -102,4 +102,14 @@ function stIcon(name, size) {
     svg.append(e);
   }
   return svg;
+}
+
+// Font Inter (OFL, fonts/INTER-OFL-LICENSE). @font-face phải khai báo ở document, Shadow DOM không nhận.
+function stFontCSS(base) {
+  const R = {"latin": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD", "latin-ext": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF", "vietnamese": "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB"};
+  let css = '';
+  for (const sub in R) for (const w of [400, 500, 600, 700])
+    css += "@font-face{font-family:'ST Inter';font-style:normal;font-display:swap;font-weight:" + w +
+      ";src:url(" + base + "fonts/inter-" + sub + "-" + w + "-normal.woff2) format('woff2');unicode-range:" + R[sub] + "}";
+  return css;
 }
