@@ -3,34 +3,75 @@
   "name": "SideTranslate",
   "version": "0.1.0",
   "description": "Dịch nhanh bằng sidebar trái/phải, bôi đen, dịch trang song ngữ, dịch ô nhập và phụ đề YouTube song ngữ.",
-  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
-  "action": { "default_title": "SideTranslate: bật/tắt sidebar" },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "SideTranslate: bật/tắt sidebar"
+  },
   "options_page": "options.html",
-  "background": { "service_worker": "background.js" },
-  "permissions": ["storage", "contextMenus"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "scripting",
+    "activeTab"
+  ],
   "host_permissions": [
     "https://translate.googleapis.com/*",
     "https://generativelanguage.googleapis.com/*"
   ],
   "commands": {
-    "toggle-sidebar": { "suggested_key": { "default": "Alt+S" }, "description": "Bật/tắt sidebar" },
-    "toggle-page": { "suggested_key": { "default": "Alt+P" }, "description": "Dịch cả trang song ngữ" }
+    "toggle-sidebar": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Bật/tắt sidebar"
+    },
+    "toggle-page": {
+      "suggested_key": {
+        "default": "Alt+P"
+      },
+      "description": "Dịch cả trang song ngữ"
+    }
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["langs.js", "content/core.js", "content/selection.js", "content/sidebar.js", "content/page.js", "content/input.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "langs.js",
+        "content/core.js",
+        "content/selection.js",
+        "content/sidebar.js",
+        "content/page.js",
+        "content/input.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.youtube.com/*"],
-      "js": ["content/yt-main.js"],
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "content/yt-main.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://www.youtube.com/*"],
-      "js": ["content/youtube.js"],
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "content/youtube.js"
+      ],
       "run_at": "document_idle"
     }
   ]

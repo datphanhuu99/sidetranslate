@@ -128,8 +128,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg.type === 'openOptions') chrome.runtime.openOptionsPage();
 });
 
-function sendTab(tabId, msg) {
-  chrome.tabs.sendMessage(tabId, msg).catch(() => {});
+// Tab mở trước khi cài/reload extension chưa có content script → nạp rồi gửi lại
+async function sendTab(tabId, msg) {
+  try { await chrome.tabs.sendMessage(tabId, msg); return; } catch (e) {}
+  try {
+    const files = chrome.runtime.getManifest().content_scripts[0].js;
+    await chrome.scripting.executeScript({ target: { tabId }, files });
+    await chrome.tabs.sendMessage(tabId, msg);
+  } catch (e) {
+    console.warn('SideTranslate: không chạy được trên tab này', e.message);
+  }
 }
 
 chrome.action.onClicked.addListener((tab) => sendTab(tab.id, { type: 'toggleSidebar' }));
