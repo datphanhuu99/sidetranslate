@@ -1,0 +1,21 @@
+# SideTranslate
+
+Extension Chrome/Edge (MV3, không cần build): dịch bằng sidebar trái/phải, bôi đen → popup, dịch trang song ngữ, dịch ô nhập (Alt+T), phụ đề YouTube song ngữ.
+
+## Cài thử
+`chrome://extensions` → bật Developer mode → Load unpacked → chọn thư mục này.
+
+## Phím tắt
+- Alt+S: bật/tắt sidebar (hoặc bấm icon) · Alt+P: dịch trang song ngữ · Alt+T: dịch ô đang gõ (Ctrl+Z hoàn tác)
+
+## Cấu trúc
+- `background.js`: gọi Google Translate free / Gemini, cache, context menu, phím tắt.
+- `langs.js`: danh sách ngôn ngữ + setting mặc định.
+- `content/core.js`: biến chung `ST` (settings, `ST.translate`, Shadow DOM host, lưu từ vựng). Engine built-in (Translator API) chạy ở đây, lỗi thì dùng Google.
+- `content/selection.js`, `sidebar.js` (tab Dịch / Từng từ / Phụ đề / Đã lưu), `page.js`, `input.js`.
+- `content/yt-main.js` (MAIN world): hook XHR/fetch `/api/timedtext`, điều khiển player. `content/youtube.js`: parse, dịch, overlay.
+- Đóng gói: `./package.sh`.
+
+## Ghi chú
+- Tự động: text ở ngôn ngữ A → B, còn lại → A. Gemini chỉ dùng khi bấm ✦.
+- Trình duyệt tự động (Playwright) nhận phụ đề YouTube rỗng (token `pot`), nên phần YouTube phải test bằng tay.

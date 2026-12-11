@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>SideTranslate – Cài đặt</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #1f2328; }
+  h1 { font-size: 22px; } h2 { font-size: 16px; margin-top: 28px; border-bottom: 1px solid #d0d7de; padding-bottom: 4px; }
+  label { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
+  label > span:first-child { min-width: 220px; }
+  input[type=text], input[type=password], input[type=number], select, textarea { font: inherit; padding: 4px 6px; border: 1px solid #d0d7de; border-radius: 6px; }
+  input[type=text], input[type=password], textarea { flex: 1; }
+  .hint { color: #656d76; font-size: 12px; margin: -6px 0 8px 230px; }
+  #saved { position: fixed; top: 12px; right: 12px; background: #1a7f37; color: #fff; padding: 4px 10px; border-radius: 6px; display: none; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    input, select, textarea { background: #161b22; color: #e6edf3; border-color: #30363d; }
+    h2 { border-color: #30363d; } .hint { color: #8d96a0; }
+  }
+</style>
+</head>
+<body>
+<h1>SideTranslate – Cài đặt</h1>
+<div id="saved">Đã lưu</div>
+
+<h2>Ngôn ngữ</h2>
+<label><span>Ngôn ngữ A (chính)</span><select data-k="langA"></select></label>
+<label><span>Ngôn ngữ B</span><select data-k="langB"></select></label>
+<div class="hint">Chế độ "Tự động": text ở ngôn ngữ A dịch sang B, mọi ngôn ngữ khác dịch sang A.</div>
+
+<h2>Engine dịch</h2>
+<label><span>Engine mặc định</span>
+  <select data-k="engine">
+    <option value="google">Google Translate (miễn phí)</option>
+    <option value="builtin">Dịch có sẵn của Chrome/Edge (offline, lỗi thì dùng Google)</option>
+  </select></label>
+<label><span>Gemini API key</span><input type="password" data-k="geminiKey" placeholder="AIza…"></label>
+<div class="hint">Gemini chỉ dùng khi bấm nút ✦ Gemini. Lấy key tại aistudio.google.com/apikey.</div>
+<label><span>Gemini model</span><input type="text" data-k="geminiModel"></label>
+
+<h2>Sidebar</h2>
+<label><span>Vị trí</span><select data-k="sidebarSide"><option value="right">Phải</option><option value="left">Trái</option></select></label>
+<label><span>Độ rộng (px)</span><input type="number" min="260" max="900" data-k="sidebarWidth"></label>
+<label><span>Đẩy trang sang thay vì che</span><input type="checkbox" data-k="sidebarPush"></label>
+<div class="hint">Phím tắt: Alt+S bật/tắt sidebar, Alt+P dịch trang. Đổi tại chrome://extensions/shortcuts.</div>
+
+<h2>Bôi đen &amp; ô nhập</h2>
+<label><span>Khi bôi đen text</span>
+  <select data-k="selectionMode">
+    <option value="button">Hiện nút dịch</option>
+    <option value="auto">Dịch ngay</option>
+    <option value="off">Tắt</option>
+  </select></label>
+<label><span>Alt+T dịch ô đang gõ</span><input type="checkbox" data-k="inputHotkey"></label>
+
+<h2>Dịch trang</h2>
+<label><span>Luôn dịch các site</span><textarea rows="3" data-k="pageAlwaysSites" placeholder="mỗi dòng một tên miền, vd. news.ycombinator.com"></textarea></label>
+
+<h2>YouTube</h2>
+<label><span>Tự bật phụ đề song ngữ</span><input type="checkbox" data-k="ytEnabled"></label>
+<label><span>Hiện dòng gốc</span><input type="checkbox" data-k="ytShowOriginal"></label>
+<label><span>Cỡ chữ (px)</span><input type="number" min="10" max="48" data-k="ytFontSize"></label>
+<label><span>Tự mở sidebar phụ đề</span><input type="checkbox" data-k="ytOpenSidebar"></label>
+
+<script src="langs.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

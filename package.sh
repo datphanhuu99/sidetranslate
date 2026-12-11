@@ -1,0 +1,8 @@
+#!/bin/sh
+# Đóng gói zip để nộp Chrome Web Store
+set -e
+cd "$(dirname "$0")"
+v=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
+rm -f "sidetranslate-$v.zip"
+zip -qr "sidetranslate-$v.zip" manifest.json background.js langs.js options.html options.js content icons
+echo "sidetranslate-$v.zip"

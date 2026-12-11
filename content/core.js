@@ -1,0 +1,136 @@
+// Lõi chung cho các content script (cùng isolated world nên dùng chung biến ST).
+var ST = window.ST || {};
+window.ST = ST;
+
+ST.s = Object.assign({}, ST_DEFAULTS);
+ST.ready = chrome.storage.sync.get(null).then((v) => Object.assign(ST.s, v));
+ST.listeners = [];
+chrome.storage.onChanged.addListener((ch, area) => {
+  if (area !== 'sync') return;
+  for (const k in ch) ST.s[k] = ch[k].newValue === undefined ? ST_DEFAULTS[k] : ch[k].newValue;
+  ST.listeners.forEach((f) => f(ch));
+});
+ST.onSettings = (f) => ST.listeners.push(f);
+ST.set = (obj) => chrome.storage.sync.set(obj);
+
+ST.base = (l) => (l || '').toLowerCase().split('-')[0];
+ST.langName = (c) => ST_LANGS[c] || c;
+
+// ---- Dịch ----
+ST.bg = (msg) => new Promise((res, rej) => {
+  chrome.runtime.sendMessage(msg, (r) => {
+    if (chrome.runtime.lastError) return rej(new Error(chrome.runtime.lastError.message));
+    if (!r || r.error) return rej(new Error(r ? r.error : 'Không có phản hồi'));
+    res(r);
+  });
+});
+
+ST._builtin = {};
+async function builtinTranslate(texts, to) {
+  if (!('Translator' in self)) throw new Error('no builtin');
+  let src = 'en';
+  if ('LanguageDetector' in self) {
+    ST._det = ST._det || await LanguageDetector.create();
+    const r = await ST._det.detect(texts.join(' ').slice(0, 1000));
+    if (r[0] && r[0].detectedLanguage !== 'und') src = r[0].detectedLanguage;
+  } else throw new Error('no detector');
+  let tgt = to;
+  if (to === 'auto') tgt = ST.base(src) === ST.base(ST.s.langA) ? ST.s.langB : ST.s.langA;
+  if (ST.base(src) === ST.base(tgt)) return { translations: texts.slice(), detected: texts.map(() => src), to: tgt };
+  const key = src + '>' + tgt;
+  if (!ST._builtin[key]) {
+    const avail = await Translator.availability({ sourceLanguage: src, targetLanguage: tgt });
+    if (avail === 'unavailable') throw new Error('builtin unavailable');
+    ST._builtin[key] = await Translator.create({ sourceLanguage: src, targetLanguage: tgt });
+  }
+  const tr = ST._builtin[key];
+  const out = [];
+  for (const t of texts) out.push(await tr.translate(t));
+  return { translations: out, detected: texts.map(() => src), to: tgt };
+}
+
+// texts: string | string[]; opts.to: 'auto' | mã ngôn ngữ; opts.engine: 'gemini' để ép dùng Gemini
+ST.translate = async (texts, opts = {}) => {
+  await ST.ready;
+  const arr = Array.isArray(texts) ? texts : [texts];
+  const to = opts.to || 'auto';
+  let r;
+  if (opts.engine !== 'gemini' && ST.s.engine === 'builtin') {
+    try { r = await builtinTranslate(arr, to); } catch (e) { r = null; }
+  }
+  if (!r) r = await ST.bg({ type: 'translate', texts: arr, to, engine: opts.engine });
+  return Array.isArray(texts) ? r : { text: r.translations[0], detected: r.detected[0], to: r.to };
+};
+
+// ---- Tiện ích ----
+ST.speak = (text, lang) => {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  if (lang && lang !== 'auto') u.lang = lang;
+  speechSynthesis.speak(u);
+};
+ST.copy = (t) => navigator.clipboard.writeText(t).catch(() => {});
+
+ST.saveVocab = async (entry) => {
+  const { vocab = [] } = await chrome.storage.local.get('vocab');
+  if (vocab.some((v) => v.text === entry.text && v.to === entry.to)) return false;
+  vocab.unshift(Object.assign({ ts: Date.now(), url: location.href }, entry));
+  await chrome.storage.local.set({ vocab });
+  return true;
+};
+
+ST.el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'text') e.textContent = attrs[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  kids.flat().forEach((c) => c != null && e.append(c));
+  return e;
+};
+
+ST.HOST_ATTR = 'data-sidetranslate';
+ST.isOurs = (node) => {
+  const e = node && (node.nodeType === 1 ? node : node.parentElement);
+  return !!(e && e.closest && e.closest('[' + ST.HOST_ATTR + ']'));
+};
+
+// Tạo host Shadow DOM để UI không bị CSS của trang ảnh hưởng
+ST.makeHost = (name, css) => {
+  const host = document.createElement('div');
+  host.setAttribute(ST.HOST_ATTR, name);
+  host.style.cssText = 'all: initial; position: fixed; z-index: 2147483646;';
+  const root = host.attachShadow({ mode: 'open' });
+  root.append(ST.el('style', { text: ST.BASE_CSS + (css || '') }));
+  document.documentElement.append(host);
+  return { host, root };
+};
+
+ST.BASE_CSS = `
+  :host { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+  * { box-sizing: border-box; }
+  button { font: inherit; cursor: pointer; border: 1px solid #d0d7de; background: #f6f8fa; color: #1f2328;
+    border-radius: 6px; padding: 3px 8px; }
+  button:hover { background: #eaeef2; }
+  button.primary { background: #0969da; color: #fff; border-color: #0969da; }
+  button.on { background: #0969da; color: #fff; border-color: #0969da; }
+  select, textarea, input { font: inherit; color: inherit; border: 1px solid #d0d7de; border-radius: 6px; padding: 4px 6px; background: #fff; }
+  .muted { color: #656d76; font-size: 12px; }
+  .err { color: #cf222e; }
+  @media (prefers-color-scheme: dark) {
+    :host { color: #e6edf3; }
+    button { background: #21262d; color: #e6edf3; border-color: #30363d; }
+    button:hover { background: #30363d; }
+    select, textarea, input { background: #0d1117; border-color: #30363d; }
+    .muted { color: #8d96a0; }
+  }
+`;
+
+// ---- Điều phối message từ background ----
+ST.handlers = {};
+chrome.runtime.onMessage.addListener((msg) => {
+  const h = ST.handlers[msg.type];
+  if (h) h(msg);
+});
