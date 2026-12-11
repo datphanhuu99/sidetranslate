@@ -129,9 +129,50 @@
       pushStyle.textContent = css;
       if (!pushStyle.isConnected) document.documentElement.append(pushStyle);
     } else pushStyle.remove();
+    fixFixed(open && ST.s.sidebarPush ? { side, w } : null);
     ST.fabUpdate && ST.fabUpdate();
     setTimeout(() => dispatchEvent(new Event('resize')), 50);
   }
+
+  // phần tử position:fixed không bị margin của html đẩy → dời từng cái chạm vùng sidebar
+  let fixState = null, fixObs = null, fixTimer = 0;
+  const moved = new Set();
+  function restoreFixed() {
+    for (const el of moved) {
+      el.style.removeProperty('translate'); el.style.removeProperty('max-width');
+      delete el.dataset.stShift;
+    }
+    moved.clear();
+  }
+  function scanFixed() {
+    if (!fixState) return;
+    const { side, w } = fixState, vw = innerWidth;
+    for (const el of document.body ? document.body.querySelectorAll('*') : []) {
+      if (el.hasAttribute(ST.HOST_ATTR) || moved.has(el)) continue;
+      const pos = getComputedStyle(el).position;
+      if (pos !== 'fixed') continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const hit = side === 'right' ? r.right > vw - w : r.left < w;
+      if (!hit) continue;
+      if (r.width > vw - w - 4) el.style.setProperty('max-width', `calc(100vw - ${w}px)`, 'important');
+      const nr = el.getBoundingClientRect();
+      const dx = side === 'right' ? Math.min(0, vw - w - nr.right) : Math.max(0, w - nr.left);
+      if (dx) el.style.setProperty('translate', dx + 'px', 'important');
+      el.dataset.stShift = '1'; moved.add(el);
+    }
+  }
+  function fixFixed(st) {
+    restoreFixed();
+    fixState = st;
+    if (!st) { fixObs && fixObs.disconnect(); fixObs = null; return; }
+    setTimeout(scanFixed, 80);
+    if (!fixObs) {
+      fixObs = new MutationObserver(() => { clearTimeout(fixTimer); fixTimer = setTimeout(scanFixed, 400); });
+      fixObs.observe(document.documentElement, { childList: true, subtree: true });
+    }
+  }
+  addEventListener('resize', () => { if (fixState) { clearTimeout(fixTimer); fixTimer = setTimeout(() => { restoreFixed(); scanFixed(); }, 300); } });
 
   function build() {
     ui = ST.makeHost('sidebar', CSS);
