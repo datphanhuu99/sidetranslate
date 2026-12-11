@@ -3,66 +3,107 @@
 <head>
 <meta charset="utf-8">
 <title>SideTranslate – Cài đặt</title>
+<style id="theme"></style>
 <style>
-  body { font: 14px/1.5 system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #1f2328; }
-  h1 { font-size: 22px; } h2 { font-size: 16px; margin-top: 28px; border-bottom: 1px solid #d0d7de; padding-bottom: 4px; }
-  label { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
-  label > span:first-child { min-width: 220px; }
-  input[type=text], input[type=password], input[type=number], select, textarea { font: inherit; padding: 4px 6px; border: 1px solid #d0d7de; border-radius: 6px; }
-  input[type=text], input[type=password], textarea { flex: 1; }
-  .hint { color: #656d76; font-size: 12px; margin: -6px 0 8px 230px; }
-  #saved { position: fixed; top: 12px; right: 12px; background: #1a7f37; color: #fff; padding: 4px 10px; border-radius: 6px; display: none; }
-  @media (prefers-color-scheme: dark) {
-    body { background: #0d1117; color: #e6edf3; }
-    input, select, textarea { background: #161b22; color: #e6edf3; border-color: #30363d; }
-    h2 { border-color: #30363d; } .hint { color: #8d96a0; }
-  }
+  body { margin: 0; background: var(--bg-soft); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  header .logo { width: 40px; height: 40px; border-radius: 12px; }
+  header .logo svg.i { width: 22px; height: 22px; }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--text-3); }
+  section { margin-bottom: 20px; }
+  h2 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0 0 8px 4px; }
+  h2 svg.i { color: var(--accent); }
+  .row { display: flex; align-items: center; gap: 16px; padding: 14px 18px; }
+  .row + .row { border-top: 1px solid var(--border); }
+  .row .t { flex: 1; min-width: 0; }
+  .row .t b { display: block; font-weight: 600; font-size: 14px; }
+  .keys div { font-size: 14px; }
+  .row .t small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 2px; }
+  .row .c { flex: none; width: 260px; display: flex; justify-content: flex-end; }
+  .row .c .field { width: 100%; }
+  .row.col { flex-direction: column; align-items: stretch; gap: 8px; }
+  .row.col .c { width: 100%; }
+  .seg button { min-width: 80px; }
+  #saved { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+    display: flex; gap: 6px; align-items: center; background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 10px;
+    font-weight: 500; box-shadow: var(--shadow-l); transition: all .2s; }
+  #saved.show { opacity: 1; transform: translateX(-50%); }
+  .keys { display: flex; flex-direction: column; gap: 8px; }
+  .keys div { display: flex; justify-content: space-between; color: var(--text-2); }
+  a { color: var(--accent-text); }
 </style>
 </head>
 <body>
-<h1>SideTranslate – Cài đặt</h1>
-<div id="saved">Đã lưu</div>
+<div class="wrap">
+  <header><span class="logo" data-icon="languages"></span><div><h1>SideTranslate</h1><p>Cài đặt được lưu tự động</p></div></header>
 
-<h2>Ngôn ngữ</h2>
-<label><span>Ngôn ngữ A (chính)</span><select data-k="langA"></select></label>
-<label><span>Ngôn ngữ B</span><select data-k="langB"></select></label>
-<div class="hint">Chế độ "Tự động": text ở ngôn ngữ A dịch sang B, mọi ngôn ngữ khác dịch sang A.</div>
+  <section>
+    <h2><span data-icon="languages"></span>Ngôn ngữ</h2>
+    <div class="card">
+      <div class="row"><div class="t"><b>Ngôn ngữ chính (A)</b><small>Mọi ngôn ngữ khác sẽ dịch sang đây</small></div><div class="c"><select class="field" data-k="langA"></select></div></div>
+      <div class="row"><div class="t"><b>Ngôn ngữ thứ hai (B)</b><small>Text đang ở ngôn ngữ A sẽ dịch sang B</small></div><div class="c"><select class="field" data-k="langB"></select></div></div>
+    </div>
+  </section>
 
-<h2>Engine dịch</h2>
-<label><span>Engine mặc định</span>
-  <select data-k="engine">
-    <option value="google">Google Translate (miễn phí)</option>
-    <option value="builtin">Dịch có sẵn của Chrome/Edge (offline, lỗi thì dùng Google)</option>
-  </select></label>
-<label><span>Gemini API key</span><input type="password" data-k="geminiKey" placeholder="AIza…"></label>
-<div class="hint">Gemini chỉ dùng khi bấm nút ✦ Gemini. Lấy key tại aistudio.google.com/apikey.</div>
-<label><span>Gemini model</span><input type="text" data-k="geminiModel"></label>
+  <section>
+    <h2><span data-icon="sparkles"></span>Engine dịch</h2>
+    <div class="card">
+      <div class="row"><div class="t"><b>Engine mặc định</b><small>Dịch có sẵn chạy offline trên Chrome/Edge mới; không hỗ trợ thì dùng Google</small></div>
+        <div class="c"><select class="field" data-k="engine"><option value="google">Google Translate</option><option value="builtin">Có sẵn của trình duyệt</option></select></div></div>
+      <div class="row"><div class="t"><b>Gemini API key</b><small>Chỉ dùng khi bấm nút Gemini. Lấy key ở <a href="https://aistudio.google.com/apikey" target="_blank">AI Studio</a></small></div>
+        <div class="c"><input type="password" class="field" data-k="geminiKey" placeholder="AIza…"></div></div>
+      <div class="row"><div class="t"><b>Gemini model</b></div><div class="c"><input type="text" class="field" data-k="geminiModel"></div></div>
+    </div>
+  </section>
 
-<h2>Sidebar</h2>
-<label><span>Vị trí</span><select data-k="sidebarSide"><option value="right">Phải</option><option value="left">Trái</option></select></label>
-<label><span>Độ rộng (px)</span><input type="number" min="260" max="900" data-k="sidebarWidth"></label>
-<label><span>Đẩy trang sang thay vì che</span><input type="checkbox" data-k="sidebarPush"></label>
-<div class="hint">Phím tắt: Alt+S bật/tắt sidebar, Alt+P dịch trang. Đổi tại chrome://extensions/shortcuts.</div>
+  <section>
+    <h2><span data-icon="panel-right"></span>Sidebar &amp; nút nổi</h2>
+    <div class="card">
+      <div class="row"><div class="t"><b>Vị trí sidebar</b></div>
+        <div class="c"><div class="seg" data-seg="sidebarSide"><button value="left">Trái</button><button value="right">Phải</button></div></div></div>
+      <div class="row"><div class="t"><b>Độ rộng</b><small>Có thể kéo mép sidebar để đổi</small></div><div class="c"><input type="number" class="field" min="300" max="900" data-k="sidebarWidth"></div></div>
+      <div class="row"><div class="t"><b>Đẩy trang sang bên</b><small>Tắt thì sidebar nằm đè lên trang</small></div><div class="c"><input type="checkbox" class="switch" data-k="sidebarPush"></div></div>
+      <div class="row"><div class="t"><b>Nút nổi trên trang</b><small>Kéo thả dọc mép màn hình, rê chuột để mở menu nhanh</small></div><div class="c"><input type="checkbox" class="switch" data-k="fabEnabled"></div></div>
+      <div class="row col"><div class="t"><b>Ẩn nút nổi trên các site</b><small>Mỗi dòng một tên miền</small></div><div class="c"><textarea class="field" rows="2" data-k="fabHiddenSites"></textarea></div></div>
+    </div>
+  </section>
 
-<h2>Bôi đen &amp; ô nhập</h2>
-<label><span>Khi bôi đen text</span>
-  <select data-k="selectionMode">
-    <option value="button">Hiện nút dịch</option>
-    <option value="auto">Dịch ngay</option>
-    <option value="off">Tắt</option>
-  </select></label>
-<label><span>Alt+T dịch ô đang gõ</span><input type="checkbox" data-k="inputHotkey"></label>
+  <section>
+    <h2><span data-icon="text-cursor-input"></span>Bôi đen, ô nhập &amp; dịch trang</h2>
+    <div class="card">
+      <div class="row"><div class="t"><b>Khi bôi đen văn bản</b></div>
+        <div class="c"><div class="seg" data-seg="selectionMode"><button value="button">Hiện nút</button><button value="auto">Dịch ngay</button><button value="off">Tắt</button></div></div></div>
+      <div class="row"><div class="t"><b>Alt+T dịch ô đang gõ</b><small>Dịch và thay thế text trong ô nhập; Ctrl+Z để hoàn tác</small></div><div class="c"><input type="checkbox" class="switch" data-k="inputHotkey"></div></div>
+      <div class="row col"><div class="t"><b>Luôn dịch song ngữ các site</b><small>Mỗi dòng một tên miền, vd. news.ycombinator.com</small></div><div class="c"><textarea class="field" rows="2" data-k="pageAlwaysSites"></textarea></div></div>
+    </div>
+  </section>
 
-<h2>Dịch trang</h2>
-<label><span>Luôn dịch các site</span><textarea rows="3" data-k="pageAlwaysSites" placeholder="mỗi dòng một tên miền, vd. news.ycombinator.com"></textarea></label>
+  <section>
+    <h2><span data-icon="captions"></span>Phụ đề YouTube</h2>
+    <div class="card">
+      <div class="row"><div class="t"><b>Tự bật phụ đề song ngữ</b></div><div class="c"><input type="checkbox" class="switch" data-k="ytEnabled"></div></div>
+      <div class="row"><div class="t"><b>Hiện dòng phụ đề gốc</b></div><div class="c"><input type="checkbox" class="switch" data-k="ytShowOriginal"></div></div>
+      <div class="row"><div class="t"><b>Cỡ chữ</b><small>px, tự phóng to khi toàn màn hình</small></div><div class="c"><input type="number" class="field" min="10" max="48" data-k="ytFontSize"></div></div>
+      <div class="row"><div class="t"><b>Tự mở sidebar phụ đề</b><small>Mở danh sách phụ đề khi vào trang video</small></div><div class="c"><input type="checkbox" class="switch" data-k="ytOpenSidebar"></div></div>
+    </div>
+  </section>
 
-<h2>YouTube</h2>
-<label><span>Tự bật phụ đề song ngữ</span><input type="checkbox" data-k="ytEnabled"></label>
-<label><span>Hiện dòng gốc</span><input type="checkbox" data-k="ytShowOriginal"></label>
-<label><span>Cỡ chữ (px)</span><input type="number" min="10" max="48" data-k="ytFontSize"></label>
-<label><span>Tự mở sidebar phụ đề</span><input type="checkbox" data-k="ytOpenSidebar"></label>
-
+  <section>
+    <h2><span data-icon="keyboard"></span>Phím tắt</h2>
+    <div class="card row"><div class="keys t">
+      <div>Bật/tắt sidebar <span class="kbd">Alt+S</span></div>
+      <div>Dịch cả trang <span class="kbd">Alt+P</span></div>
+      <div>Dịch ô đang gõ <span class="kbd">Alt+T</span></div>
+      <small>Đổi phím tại chrome://extensions/shortcuts</small>
+    </div></div>
+  </section>
+</div>
+<div id="saved"><span data-icon="check"></span>Đã lưu</div>
 <script src="langs.js"></script>
+<script src="icons.js"></script>
+<script src="ui-theme.js"></script>
 <script src="options.js"></script>
 </body>
 </html>

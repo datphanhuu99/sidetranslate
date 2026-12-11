@@ -126,21 +126,25 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return true;
   }
   if (msg.type === 'openOptions') chrome.runtime.openOptionsPage();
+  if (msg.type === 'tabCmd') {
+    chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => (t ? sendTab(t.id, msg.msg) : { error: 'no tab' })).then(reply);
+    return true;
+  }
 });
 
 // Tab mở trước khi cài/reload extension chưa có content script → nạp rồi gửi lại
 async function sendTab(tabId, msg) {
-  try { await chrome.tabs.sendMessage(tabId, msg); return; } catch (e) {}
+  try { return await chrome.tabs.sendMessage(tabId, msg); } catch (e) {}
   try {
     const files = chrome.runtime.getManifest().content_scripts[0].js;
     await chrome.scripting.executeScript({ target: { tabId }, files });
-    await chrome.tabs.sendMessage(tabId, msg);
+    return await chrome.tabs.sendMessage(tabId, msg);
   } catch (e) {
     console.warn('SideTranslate: không chạy được trên tab này', e.message);
+    return { error: 'Không chạy được trên trang này' };
   }
 }
 
-chrome.action.onClicked.addListener((tab) => sendTab(tab.id, { type: 'toggleSidebar' }));
 chrome.commands.onCommand.addListener((cmd, tab) => {
   if (!tab) return;
   if (cmd === 'toggle-sidebar') sendTab(tab.id, { type: 'toggleSidebar' });

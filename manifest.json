@@ -10,7 +10,8 @@
     "128": "icons/128.png"
   },
   "action": {
-    "default_title": "SideTranslate: bật/tắt sidebar"
+    "default_title": "SideTranslate",
+    "default_popup": "popup.html"
   },
   "options_page": "options.html",
   "background": {
@@ -47,9 +48,12 @@
       ],
       "js": [
         "langs.js",
+        "icons.js",
+        "ui-theme.js",
         "content/core.js",
         "content/selection.js",
         "content/sidebar.js",
+        "content/fab.js",
         "content/page.js",
         "content/input.js"
       ],

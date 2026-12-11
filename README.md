@@ -16,6 +16,12 @@ Extension Chrome/Edge (MV3, không cần build): dịch bằng sidebar trái/ph�
 - `content/yt-main.js` (MAIN world): hook XHR/fetch `/api/timedtext`, điều khiển player. `content/youtube.js`: parse, dịch, overlay.
 - Đóng gói: `./package.sh`.
 
+## Giao diện
+- `ui-theme.js`: hệ màu/chữ/component (sáng + tối) dùng chung cho Shadow DOM, popup, options. Sửa màu ở đây.
+- `icons.js`: icon Lucide (ISC, `vendor/LUCIDE-LICENSE`), tạo bằng `stIcon(name)` / `ST.btn(icon, label)`. Thêm icon: lấy từ gói `lucide-static`.
+- `popup.html`: popup khi bấm icon; `content/fab.js`: nút nổi kéo thả.
+- Không dùng asset/code của Paralate (extension thương mại).
+
 ## Ghi chú
 - Tự động: text ở ngôn ngữ A → B, còn lại → A. Gemini chỉ dùng khi bấm ✦.
 - Trình duyệt tự động (Playwright) nhận phụ đề YouTube rỗng (token `pot`), nên phần YouTube phải test bằng tay.

@@ -21,5 +21,21 @@ var ST_DEFAULTS = {
   ytFontSize: 20,
   ytShowOriginal: true,
   ytOpenSidebar: false,
-  pageAlwaysSites: []
+  pageAlwaysSites: [],
+  fabEnabled: true,       // nút nổi trên trang
+  fabHiddenSites: [],
+  fabSide: 'right',
+  fabY: null
 };
+
+// Tên ngôn ngữ: ưu tiên danh sách trên, còn lại hỏi Intl (vd. 'la' → 'Tiếng La-tinh')
+var stLangNames = null;
+function stLangName(c) {
+  if (!c || c === 'auto') return 'Tự động';
+  if (ST_LANGS[c]) return ST_LANGS[c];
+  try {
+    stLangNames = stLangNames || new Intl.DisplayNames(['vi'], { type: 'language' });
+    const n = stLangNames.of(c);
+    return n ? n.charAt(0).toUpperCase() + n.slice(1) : c;
+  } catch (e) { return c; }
+}

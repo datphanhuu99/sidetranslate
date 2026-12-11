@@ -14,7 +14,7 @@ ST.onSettings = (f) => ST.listeners.push(f);
 ST.set = (obj) => chrome.storage.sync.set(obj);
 
 ST.base = (l) => (l || '').toLowerCase().split('-')[0];
-ST.langName = (c) => ST_LANGS[c] || c;
+ST.langName = stLangName;
 
 // ---- Dịch ----
 ST.bg = (msg) => new Promise((res, rej) => {
@@ -101,36 +101,30 @@ ST.isOurs = (node) => {
 ST.makeHost = (name, css) => {
   const host = document.createElement('div');
   host.setAttribute(ST.HOST_ATTR, name);
-  host.style.cssText = 'all: initial; position: fixed; z-index: 2147483646;';
+  host.style.cssText = 'position: fixed; z-index: 2147483646;';
   const root = host.attachShadow({ mode: 'open' });
-  root.append(ST.el('style', { text: ST.BASE_CSS + (css || '') }));
+  root.append(ST.el('style', { text: ':host { all: initial; }\n' + ST.BASE_CSS + (css || '') }));
   document.documentElement.append(host);
   return { host, root };
 };
 
-ST.BASE_CSS = `
-  :host { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
-  * { box-sizing: border-box; }
-  button { font: inherit; cursor: pointer; border: 1px solid #d0d7de; background: #f6f8fa; color: #1f2328;
-    border-radius: 6px; padding: 3px 8px; }
-  button:hover { background: #eaeef2; }
-  button.primary { background: #0969da; color: #fff; border-color: #0969da; }
-  button.on { background: #0969da; color: #fff; border-color: #0969da; }
-  select, textarea, input { font: inherit; color: inherit; border: 1px solid #d0d7de; border-radius: 6px; padding: 4px 6px; background: #fff; }
-  .muted { color: #656d76; font-size: 12px; }
-  .err { color: #cf222e; }
-  @media (prefers-color-scheme: dark) {
-    :host { color: #e6edf3; }
-    button { background: #21262d; color: #e6edf3; border-color: #30363d; }
-    button:hover { background: #30363d; }
-    select, textarea, input { background: #0d1117; border-color: #30363d; }
-    .muted { color: #8d96a0; }
-  }
-`;
+ST.BASE_CSS = ST_THEME_CSS;
+ST.icon = stIcon;
+// Nút chuẩn: ST.btn('copy', 'Copy', { onclick, title, cls: 'outline sm' }); label rỗng → nút chỉ có icon
+ST.btn = (icon, label, o = {}) => {
+  const b = ST.el('button', { class: 'btn ' + (label ? '' : 'icon ') + (o.cls || ''), title: o.title || label || '', type: 'button' },
+    icon ? ST.icon(icon) : null, label ? ST.el('span', { text: label }) : null);
+  if (o.onclick) b.addEventListener('click', o.onclick);
+  b.setLabel = (ic, lb) => { b.replaceChildren(ic ? ST.icon(ic) : '', lb ? ST.el('span', { text: lb }) : ''); };
+  return b;
+};
+ST.logo = () => ST.el('span', { class: 'logo' }, ST.icon('languages'));
 
 // ---- Điều phối message từ background ----
 ST.handlers = {};
-chrome.runtime.onMessage.addListener((msg) => {
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (window.top !== window) return; // chỉ frame chính xử lý
   const h = ST.handlers[msg.type];
-  if (h) h(msg);
+  if (h) { const r = h(msg); reply(r === undefined ? { ok: true } : r); }
 });
+ST.handlers.getState = () => ({ sidebar: !!(ST.sidebarIsOpen && ST.sidebarIsOpen()), page: !!ST.pageOn, host: location.hostname });

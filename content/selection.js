@@ -3,15 +3,24 @@
   let ui = null, bubble = null, btn = null, lastRect = null;
 
   const CSS = `
-    .btn { position: fixed; width: 26px; height: 26px; border-radius: 50%; border: none; padding: 0;
-      background: #0969da; color: #fff; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-    .bubble { position: fixed; max-width: 420px; min-width: 220px; max-height: 360px; overflow: auto;
-      background: #fff; border: 1px solid #d0d7de; border-radius: 10px; padding: 10px 12px;
-      box-shadow: 0 8px 24px rgba(0,0,0,.2); }
-    .res { white-space: pre-wrap; margin: 4px 0 8px; font-size: 15px; }
-    .bar { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-    .bar select { padding: 2px; font-size: 12px; }
-    @media (prefers-color-scheme: dark) { .bubble { background: #161b22; border-color: #30363d; } }
+    .trigger { position: fixed; width: 30px; height: 30px; border-radius: 9px; border: 0; padding: 0; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; color: #fff;
+      background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: var(--shadow);
+      animation: pop .14s ease-out; transition: transform .12s; }
+    .trigger:hover { transform: scale(1.08); }
+    .trigger svg.i { width: 17px; height: 17px; stroke-width: 2.3; }
+    .bubble { position: fixed; width: 380px; max-width: calc(100vw - 16px); background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-l); box-shadow: var(--shadow-l); overflow: hidden; animation: pop .14s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+    .top { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--border); background: var(--bg-soft); }
+    .top .from { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+    .top select { max-width: 180px; }
+    .top .sp { flex: 1; }
+    .content { padding: 12px 14px 4px; max-height: 280px; overflow: auto; }
+    .src { font-size: 12.5px; color: var(--text-3); margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .res { font-size: 15.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+    .actions { display: flex; align-items: center; gap: 2px; padding: 4px 8px 8px; }
+    .actions .sp { flex: 1; }
   `;
 
   function ensure() {
@@ -25,49 +34,52 @@
 
   function place(el, rect) {
     const w = el.offsetWidth, h = el.offsetHeight;
-    let x = Math.min(rect.left, innerWidth - w - 8);
-    let y = rect.bottom + 8;
-    if (y + h > innerHeight - 8) y = Math.max(8, rect.top - h - 8);
-    el.style.left = Math.max(8, x) + 'px';
-    el.style.top = y + 'px';
+    const x = Math.min(Math.max(8, rect.left), innerWidth - w - 8);
+    let y = rect.bottom + 10;
+    if (y + h > innerHeight - 8) y = Math.max(8, rect.top - h - 10);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
   }
 
-  async function showBubble(text, rect, opts = {}) {
+  async function showBubble(text, rect) {
     const root = ensure();
     if (btn) { btn.remove(); btn = null; }
     if (bubble) bubble.remove();
-    const res = ST.el('div', { class: 'res muted', text: 'Đang dịch…' });
-    const det = ST.el('span', { class: 'muted' });
-    const toSel = ST.el('select', { title: 'Dịch sang' },
+    const res = ST.el('div', { class: 'res' });
+    const from = ST.el('span', { class: 'from', text: 'Đang phát hiện…' });
+    const toSel = ST.el('select', { class: 'field sm', title: 'Dịch sang' },
       ST.el('option', { value: 'auto', text: 'Tự động' }),
       Object.keys(ST_LANGS).map((c) => ST.el('option', { value: c, text: ST.langName(c) })));
-    toSel.value = opts.to || 'auto';
     let current = null;
     const run = async (engine) => {
-      res.className = 'res muted'; res.textContent = engine === 'gemini' ? 'Gemini đang dịch…' : 'Đang dịch…';
+      res.className = 'res';
+      res.replaceChildren(ST.el('div', { class: 'skeleton', style: 'width:90%' }), ST.el('div', { class: 'skeleton', style: 'width:55%' }));
       try {
         current = await ST.translate(text, { to: toSel.value, engine });
-        res.className = 'res'; res.textContent = current.text;
-        det.textContent = ST.langName(current.detected) + ' → ' + ST.langName(current.to) + (engine === 'gemini' ? ' · Gemini' : '');
+        res.textContent = current.text;
+        from.textContent = ST.langName(current.detected) + (engine === 'gemini' ? ' · Gemini' : '');
+        if (toSel.value === 'auto') toSel.options[0].text = 'Tự động · ' + ST.langName(current.to);
+        saveBtn.classList.remove('active');
       } catch (e) { res.className = 'res err'; res.textContent = e.message; }
       place(bubble, rect);
     };
     toSel.onchange = () => run();
-    const saveBtn = ST.el('button', { text: '☆ Save', title: 'Lưu vào từ vựng', onclick: async () => {
+    const saveBtn = ST.btn('star', '', { cls: 'sm', title: 'Lưu vào từ vựng', onclick: async () => {
       if (!current) return;
-      const ok = await ST.saveVocab({ text, translation: current.text, from: current.detected, to: current.to });
-      saveBtn.textContent = ok ? '★ Đã lưu' : '★ Đã có';
+      await ST.saveVocab({ text, translation: current.text, from: current.detected, to: current.to });
+      saveBtn.classList.add('active');
+    } });
+    const copyBtn = ST.btn('copy', '', { cls: 'sm', title: 'Copy', onclick: () => {
+      if (!current) return; ST.copy(current.text); copyBtn.setLabel('check'); setTimeout(() => copyBtn.setLabel('copy'), 1200);
     } });
     bubble = ST.el('div', { class: 'bubble' },
-      res,
-      ST.el('div', { class: 'bar' },
-        toSel,
-        ST.el('button', { text: '✦ Gemini', title: 'Dịch lại bằng Gemini', onclick: () => run('gemini') }),
-        ST.el('button', { text: '🔊', title: 'Nghe bản dịch', onclick: () => current && ST.speak(current.text, current.to) }),
-        ST.el('button', { text: '⧉', title: 'Copy', onclick: () => current && ST.copy(current.text) }),
-        saveBtn,
-        ST.el('button', { text: '⇥', title: 'Mở trong sidebar', onclick: () => { hide(); ST.sidebarText && ST.sidebarText(text); } })),
-      det);
+      ST.el('div', { class: 'top' }, ST.logo(), from, ST.icon('arrow-right', 14), toSel, ST.el('span', { class: 'sp' }),
+        ST.btn('panel-right', '', { cls: 'sm', title: 'Mở trong sidebar', onclick: () => { hide(); ST.sidebarText && ST.sidebarText(text); } }),
+        ST.btn('x', '', { cls: 'sm', title: 'Đóng (Esc)', onclick: hide })),
+      ST.el('div', { class: 'content' }, ST.el('div', { class: 'src', text }), res),
+      ST.el('div', { class: 'actions' },
+        ST.btn('volume-2', '', { cls: 'sm', title: 'Nghe bản dịch', onclick: () => current && ST.speak(current.text, current.to) }),
+        copyBtn, saveBtn, ST.el('span', { class: 'sp' }),
+        ST.btn('sparkles', 'Gemini', { cls: 'sm ai', title: 'Dịch lại bằng Gemini', onclick: () => run('gemini') })));
     root.append(bubble);
     place(bubble, rect);
     run();
@@ -80,7 +92,7 @@
     if (ST.isOurs(sel.anchorNode)) return null;
     let rect = sel.getRangeAt(0).getBoundingClientRect();
     const a = document.activeElement;
-    if ((!rect.width && !rect.height) && a) rect = a.getBoundingClientRect(); // selection trong textarea
+    if ((!rect.width && !rect.height) && a) rect = a.getBoundingClientRect();
     return { text: text.slice(0, 5000), rect };
   }
 
@@ -101,12 +113,12 @@
       if (mode === 'auto') return showBubble(info.text, info.rect);
       const root = ensure();
       if (btn) btn.remove();
-      btn = ST.el('button', { class: 'btn', text: 'T', title: 'Dịch (SideTranslate)' });
+      btn = ST.el('button', { class: 'trigger', title: 'Dịch (SideTranslate)' }, ST.icon('languages'));
       btn.addEventListener('mousedown', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
       btn.addEventListener('click', () => showBubble(info.text, info.rect));
       root.append(btn);
-      btn.style.left = Math.min(e.clientX + 6, innerWidth - 34) + 'px';
-      btn.style.top = Math.min(e.clientY + 10, innerHeight - 34) + 'px';
+      btn.style.left = Math.min(e.clientX + 8, innerWidth - 38) + 'px';
+      btn.style.top = Math.min(e.clientY + 12, innerHeight - 38) + 'px';
     }, 10);
   });
 
@@ -115,7 +127,7 @@
 
   ST.handlers.translateSelection = ({ text }) => {
     const info = selectionInfo();
-    const rect = info ? info.rect : lastRect || { left: innerWidth / 2 - 150, top: 80, bottom: 80 };
+    const rect = info ? info.rect : lastRect || { left: innerWidth / 2 - 190, top: 80, bottom: 80 };
     showBubble((info && info.text) || text, rect);
   };
 })();

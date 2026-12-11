@@ -1,0 +1,105 @@
+// Hệ thiết kế dùng chung: màu, chữ, component. Dùng trong Shadow DOM (content) và trang popup/options.
+var ST_THEME_CSS = `
+:host, :root {
+  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  --bg: #ffffff; --bg-soft: #f7f7fb; --bg-muted: #eef0f6; --bg-hover: #f0f1f8;
+  --border: #e4e6ef; --border-strong: #d3d6e3;
+  --text: #1b1d2a; --text-2: #5d6275; --text-3: #8b90a4;
+  --accent: #5b5bd6; --accent-hover: #4b4bc6; --accent-soft: #ededfc; --accent-text: #4343b8;
+  --trans: #3f3fb0; --danger: #d93d42; --success: #1f9d55;
+  --radius-s: 8px; --radius: 12px; --radius-l: 16px;
+  --shadow: 0 1px 2px rgba(20,22,40,.06), 0 8px 24px rgba(20,22,40,.10);
+  --shadow-l: 0 2px 6px rgba(20,22,40,.08), 0 20px 48px rgba(20,22,40,.18);
+  font: 400 14px/1.5 var(--font); color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+  :host, :root {
+    --bg: #17181f; --bg-soft: #1d1e28; --bg-muted: #262836; --bg-hover: #23242f;
+    --border: #2e3041; --border-strong: #3b3e52;
+    --text: #ececf3; --text-2: #a7aabd; --text-3: #767a90;
+    --accent: #7c7cf0; --accent-hover: #8f8ff5; --accent-soft: #2a2a52; --accent-text: #aeaeff;
+    --trans: #b4b4ff; --danger: #f16b6f; --success: #4cc38a;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.45);
+    --shadow-l: 0 2px 6px rgba(0,0,0,.4), 0 20px 48px rgba(0,0,0,.55);
+  }
+}
+* { box-sizing: border-box; }
+svg.i { width: 16px; height: 16px; flex: none; stroke-width: 2; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 10px;
+  font: 500 13px/1 var(--font); color: var(--text-2); background: transparent; border: 1px solid transparent;
+  border-radius: var(--radius-s); cursor: pointer; transition: background .15s, color .15s, border-color .15s; white-space: nowrap; }
+.btn:hover { background: var(--bg-hover); color: var(--text); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn.icon { width: 32px; padding: 0; }
+.btn.sm { height: 28px; font-size: 12px; } .btn.sm.icon { width: 28px; }
+.btn.outline { border-color: var(--border); background: var(--bg); color: var(--text); }
+.btn.outline:hover { border-color: var(--border-strong); background: var(--bg-soft); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-hover); color: #fff; }
+.btn.active { color: var(--accent-text); background: var(--accent-soft); }
+.btn.ai { color: var(--accent-text); }
+.btn.ai svg { color: #c084fc; }
+
+.seg { display: flex; gap: 2px; padding: 3px; background: var(--bg-muted); border-radius: 10px; }
+.seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font: 500 13px/1 var(--font); cursor: pointer; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(20,22,40,.12); }
+
+.field, select.field, textarea.field { width: 100%; font: 400 14px/1.5 var(--font); color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 7px 10px; outline: none;
+  transition: border-color .15s, box-shadow .15s; }
+.field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+select.field { appearance: none; padding-right: 28px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b90a4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center; }
+select.field.sm { height: 30px; padding: 0 26px 0 9px; font-size: 13px; width: auto; }
+
+.card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
+.label { font: 600 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.muted { color: var(--text-3); font-size: 12px; }
+.err { color: var(--danger); }
+.trans { color: var(--trans); }
+.kbd { font: 500 11px/1 ui-monospace, monospace; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--border);
+  border-bottom-width: 2px; color: var(--text-2); background: var(--bg-soft); }
+
+.switch { position: relative; width: 36px; height: 20px; flex: none; appearance: none; margin: 0; cursor: pointer;
+  background: var(--border-strong); border-radius: 999px; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s; }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(16px); }
+
+.logo { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #6366f1, #a855f7); color: #fff; flex: none; }
+.logo svg.i { width: 15px; height: 15px; stroke-width: 2.4; }
+
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent);
+  animation: st-spin .7s linear infinite; display: inline-block; vertical-align: -2px; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+.skeleton { height: 12px; border-radius: 6px; margin: 6px 0;
+  background: linear-gradient(90deg, var(--bg-muted), var(--bg-hover), var(--bg-muted)); background-size: 200% 100%;
+  animation: st-sk 1.2s ease infinite; }
+@keyframes st-sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+`;
+
+// Tạo icon SVG bằng DOM API (an toàn với Trusted Types)
+function stIcon(name, size) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('class', 'i'); svg.setAttribute('aria-hidden', 'true');
+  if (size) { svg.style.width = size + 'px'; svg.style.height = size + 'px'; }
+  for (const [tag, attrs] of (ST_ICONS[name] || [])) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    svg.append(e);
+  }
+  return svg;
+}

@@ -40,9 +40,9 @@
   }
 
   function start() {
-    on = true;
+    on = true; ST.pageOn = true;
     styleEl = ST.el('style', { [ST.HOST_ATTR]: 'page', text:
-      '.st-trans{display:block!important;margin-top:.25em;opacity:.85;border-left:3px solid #0969da55;padding-left:.5em;font-size:.95em}' +
+      '.st-trans{display:block!important;margin-top:.25em;opacity:.9;border-left:2px solid rgba(99,102,241,.5);padding-left:.6em;font-size:.95em}' +
       'li>.st-trans,td>.st-trans,th>.st-trans{border-left:none;padding-left:0}' });
     document.documentElement.append(styleEl);
     io = new IntersectionObserver((entries) => {
@@ -60,14 +60,14 @@
   }
 
   function stop() {
-    on = false;
+    on = false; ST.pageOn = false;
     io && io.disconnect(); mo && mo.disconnect(); queue.clear();
     document.querySelectorAll('.st-trans').forEach((e) => e.remove());
     document.querySelectorAll('[data-st-done]').forEach((e) => delete e.dataset.stDone);
     styleEl && styleEl.remove();
   }
 
-  ST.togglePage = () => (on ? stop() : start());
+  ST.togglePage = () => { on ? stop() : start(); ST.sidebarRefresh && ST.sidebarRefresh(); ST.fabUpdate && ST.fabUpdate(); };
   ST.handlers.togglePage = ST.togglePage;
 
   ST.ready.then(() => {

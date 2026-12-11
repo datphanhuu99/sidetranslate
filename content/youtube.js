@@ -145,10 +145,11 @@
   const OCSS = `
     .wrap { position: absolute; left: 0; right: 0; bottom: 12%; display: flex; justify-content: center; pointer-events: none; }
     .box { max-width: 86%; text-align: center; pointer-events: auto; }
-    .line { display: inline; background: rgba(8,8,8,.75); color: #fff; padding: 2px 8px; border-radius: 4px;
+    .box { font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-weight: 500; }
+    .line { display: inline; background: rgba(12,12,18,.78); color: #fff; padding: 3px 10px; border-radius: 6px;
       line-height: 1.55; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
     .o { opacity: .85; }
-    .tr { color: #ffe680; }
+    .tr { color: #ffe08a; }
   `;
   function ensureOverlay() {
     const player = document.getElementById('movie_player');

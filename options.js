@@ -1,11 +1,16 @@
 (async () => {
+  document.getElementById('theme').textContent = ST_THEME_CSS;
+  for (const el of document.querySelectorAll('[data-icon]')) el.append(stIcon(el.dataset.icon));
+
   const s = Object.assign({}, ST_DEFAULTS, await chrome.storage.sync.get(null));
   const saved = document.getElementById('saved');
   let t;
-  const flash = () => { saved.style.display = 'block'; clearTimeout(t); t = setTimeout(() => (saved.style.display = 'none'), 1000); };
+  const save = (obj) => chrome.storage.sync.set(obj).then(() => {
+    saved.classList.add('show'); clearTimeout(t); t = setTimeout(() => saved.classList.remove('show'), 1200);
+  });
 
   for (const sel of document.querySelectorAll('select[data-k=langA], select[data-k=langB]')) {
-    for (const c in ST_LANGS) sel.append(new Option(ST_LANGS[c] + ' (' + c + ')', c));
+    for (const c in ST_LANGS) sel.append(new Option(ST_LANGS[c], c));
   }
 
   for (const el of document.querySelectorAll('[data-k]')) {
@@ -19,7 +24,18 @@
       else if (el.type === 'number') v = Number(el.value);
       else if (Array.isArray(ST_DEFAULTS[k])) v = el.value.split(/\s+/).map((x) => x.trim()).filter(Boolean);
       else v = el.value.trim();
-      chrome.storage.sync.set({ [k]: v }).then(flash);
+      save({ [k]: v });
+    });
+  }
+
+  for (const seg of document.querySelectorAll('[data-seg]')) {
+    seg.classList.add('seg');
+    const k = seg.dataset.seg;
+    const mark = (v) => seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.value === v));
+    mark(s[k]);
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      mark(b.value); save({ [k]: b.value });
     });
   }
 })();
