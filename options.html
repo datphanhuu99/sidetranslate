@@ -33,6 +33,15 @@
   .keys { display: flex; flex-direction: column; gap: 8px; }
   .keys div { display: flex; justify-content: space-between; color: var(--text-2); }
   a { color: var(--accent-text); }
+  .sets { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .set { border: 2px solid var(--border); border-radius: 12px; padding: 0; overflow: hidden; cursor: pointer; background: none; text-align: left; font: inherit; color: var(--text); }
+  .set:hover { border-color: var(--border-strong); }
+  .set.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .set .pv { height: 62px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .set .pv .ln { height: 6px; border-radius: 3px; }
+  .set .pv .row2 { display: flex; gap: 6px; align-items: center; }
+  .set .pv .dot { width: 18px; height: 18px; border-radius: 6px; }
+  .set .nm { padding: 7px 10px; font-weight: 600; font-size: 13px; border-top: 1px solid var(--border); background: var(--bg); }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start !important; align-items: center; }
   .sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; padding: 0; position: relative; }
   .sw.on { box-shadow: 0 0 0 2px var(--text); }
@@ -51,6 +60,8 @@
   <section>
     <h2><span data-icon="sparkles"></span>Giao diện</h2>
     <div class="card">
+      <div class="row col"><div class="t"><b>Bộ màu</b><small>Đổi đồng bộ nền, màu chủ đạo, câu đang nói và dòng dịch trên video</small></div>
+        <div class="c sets" id="sets"></div></div>
       <div class="row"><div class="t"><b>Chế độ</b><small>Tự động theo hệ điều hành</small></div>
         <div class="c"><div class="seg" data-seg="themeMode"><button value="auto">Tự động</button><button value="light">Sáng</button><button value="dark">Tối</button></div></div></div>
       <div class="row col"><div class="t"><b>Màu chủ đạo</b><small>Nút, tab, logo, chữ bản dịch… tự đổi theo màu này</small></div>

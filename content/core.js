@@ -1,4 +1,9 @@
 // Lõi chung cho các content script (cùng isolated world nên dùng chung biến ST).
+// Extension vừa reload: script cũ trên trang đã mất kết nối nhưng UI vẫn còn → dọn trước khi dựng lại
+if (!window.ST) {
+  document.querySelectorAll('[data-sidetranslate]').forEach((e) => e.remove());
+  document.querySelectorAll('.st-trans').forEach((e) => e.remove());
+}
 var ST = window.ST || {};
 window.ST = ST;
 
@@ -115,7 +120,7 @@ ST.BASE_CSS = ST_THEME_CSS;
 ST._themeStyles = [];
 ST.ready.then(() => ST._themeStyles.forEach((e) => (e.textContent = stThemeOverride(ST.s))));
 ST.onSettings((ch) => {
-  if (ch.themeMode || ch.accentColor || ch.liveColor) ST._themeStyles.forEach((e) => (e.textContent = stThemeOverride(ST.s)));
+  if (ch.themeMode || ch.themePreset || ch.accentColor || ch.liveColor) ST._themeStyles.forEach((e) => (e.textContent = stThemeOverride(ST.s)));
 });
 ST.loadFont = () => {
   if (ST._font) return; ST._font = true;

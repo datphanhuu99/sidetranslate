@@ -57,8 +57,30 @@
     mark(s[k]);
     colorRows.push([k, mark]);
   }
+  // bộ màu
+  const setsBox = document.getElementById('sets');
+  const markSet = (k) => setsBox.querySelectorAll('.set').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+  for (const k in ST_THEME_SETS) {
+    const t = ST_THEME_SETS[k];
+    const bg = t.dark ? t.dark[1] : '#1d1e28', mid = t.dark ? t.dark[2] : '#262836';
+    const acc = t.accent || '#5b5bd6', live = t.live || '#d4f53c';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'set'; b.dataset.k = k;
+    b.innerHTML = '<div class="pv" style="background:' + bg + '"><div class="row2"><span class="dot" style="background:linear-gradient(135deg,' + acc + ',color-mix(in srgb,' + acc + ' 55%,#ec4899))"></span>' +
+      '<span class="ln" style="width:60%;background:' + live + '"></span></div><span class="ln" style="width:85%;background:' + mid + '"></span>' +
+      '<span class="ln" style="width:50%;background:' + t.ytTr + ';opacity:.8"></span></div><div class="nm"></div>';
+    b.querySelector('.nm').textContent = t.name;
+    b.onclick = () => {
+      const v = { themePreset: k, accentColor: t.accent, liveColor: t.live, ytTransColor: t.ytTr };
+      markSet(k); save(v); Object.assign(s, v);
+      colorRows.forEach(([kk, mark]) => mark(v[kk] !== undefined ? v[kk] : s[kk]));
+    };
+    setsBox.append(b);
+  }
+  markSet(s.themePreset);
+
   document.getElementById('resetTheme').onclick = () => {
-    const d = { themeMode: ST_DEFAULTS.themeMode, accentColor: ST_DEFAULTS.accentColor, liveColor: ST_DEFAULTS.liveColor, ytTransColor: ST_DEFAULTS.ytTransColor };
+    markSet('default');
+    const d = { themePreset: 'default', themeMode: ST_DEFAULTS.themeMode, accentColor: ST_DEFAULTS.accentColor, liveColor: ST_DEFAULTS.liveColor, ytTransColor: ST_DEFAULTS.ytTransColor };
     save(d); colorRows.forEach(([k, mark]) => mark(d[k]));
     document.querySelectorAll('[data-seg=themeMode] button').forEach((b) => b.classList.toggle('on', b.value === d.themeMode));
   };

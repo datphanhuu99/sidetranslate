@@ -126,10 +126,37 @@ var ST_THEME_PRESETS = {
   indigo: '#5b5bd6', blue: '#2563eb', sky: '#0284c7', teal: '#0d9488', green: '#16a34a',
   amber: '#d97706', orange: '#ea580c', rose: '#e11d48', pink: '#db2777', violet: '#7c3aed', slate: '#475569'
 };
+// Bộ màu: nền tối riêng (dark) + màu chủ đạo/câu đang nói/dòng dịch video. Nền sáng tự pha nhẹ màu chủ đạo.
+var ST_THEME_SETS = {
+  default:  { name: 'Mặc định', accent: '', live: '', ytTr: '#ffe08a', dark: null },
+  ocean:    { name: 'Đại dương', accent: '#0ea5e9', live: '#67e8f9', ytTr: '#a5f3fc',
+    dark: ['#0e1622', '#121c2b', '#1a2638', '#162131', '#22314a', '#2c3e5c'] },
+  forest:   { name: 'Rừng xanh', accent: '#10b981', live: '#bef264', ytTr: '#bbf7d0',
+    dark: ['#0e1613', '#121d18', '#1a2a22', '#16241d', '#22382c', '#2c4838'] },
+  sunset:   { name: 'Hoàng hôn', accent: '#f97316', live: '#fde047', ytTr: '#fed7aa',
+    dark: ['#18120e', '#1f1712', '#2c2119', '#261c15', '#3a2b1f', '#4a3727'] },
+  sakura:   { name: 'Hoa anh đào', accent: '#ec4899', live: '#f9a8d4', ytTr: '#fbcfe8',
+    dark: ['#181117', '#1f151d', '#2c1f29', '#261a23', '#3a2734', '#4a3242'] },
+  lavender: { name: 'Oải hương', accent: '#8b5cf6', live: '#c4b5fd', ytTr: '#ddd6fe',
+    dark: ['#13111c', '#181524', '#221e33', '#1d192c', '#2d2742', '#3a3354'] },
+  graphite: { name: 'Than chì', accent: '#71717a', live: '#ffffff', ytTr: '#ffffff',
+    dark: ['#121212', '#181818', '#242424', '#1e1e1e', '#2c2c2c', '#3a3a3a'] }
+};
 function stThemeOverride(s) {
   let css = '';
   if (s.themeMode === 'light') css += ':host, :root { ' + ST_LIGHT_VARS + ' }';
   if (s.themeMode === 'dark') css += ':host, :root { ' + ST_DARK_VARS + ' }';
+  // nền theo bộ màu
+  const set = ST_THEME_SETS[s.themePreset];
+  if (set && set.dark) {
+    const [bg, soft, muted, hover, border, strong] = set.dark;
+    const darkBg = '--bg: ' + bg + '; --bg-soft: ' + soft + '; --bg-muted: ' + muted + '; --bg-hover: ' + hover + '; --border: ' + border + '; --border-strong: ' + strong;
+    const a = set.accent;
+    const lightBg = '--bg-soft: color-mix(in srgb, ' + a + ' 5%, #f7f7fb); --bg-muted: color-mix(in srgb, ' + a + ' 9%, #eef0f6); --bg-hover: color-mix(in srgb, ' + a + ' 7%, #f0f1f8); --border: color-mix(in srgb, ' + a + ' 12%, #e4e6ef)';
+    if (s.themeMode === 'dark') css += ':host, :root { ' + darkBg + ' }';
+    else if (s.themeMode === 'light') css += ':host, :root { ' + lightBg + ' }';
+    else css += ':host, :root { ' + lightBg + ' } @media (prefers-color-scheme: dark) { :host, :root { ' + darkBg + ' } }';
+  }
   const vars = [];
   const c = s.accentColor;
   if (c && /^#[0-9a-f]{6}$/i.test(c)) {

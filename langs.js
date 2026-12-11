@@ -27,6 +27,7 @@ var ST_DEFAULTS = {
   fabSide: 'right',
   fabY: null,
   themeMode: 'auto',     // auto | light | dark
+  themePreset: 'default', // bộ màu trong ST_THEME_SETS
   accentColor: '',       // '' = mặc định (chàm)
   liveColor: '',         // màu câu đang nói trong tab Phụ đề
   ytTransColor: '#ffe08a' // màu dòng dịch trên video
