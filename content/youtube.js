@@ -174,7 +174,7 @@
     .line { display: inline; background: rgba(12,12,18,.78); color: #fff; padding: 3px 10px; border-radius: 6px;
       line-height: 1.55; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
     .o { opacity: .85; }
-    .tr { color: #ffe08a; }
+    .tr { color: var(--yt-tr, #ffe08a); }
   `;
   function ensureOverlay() {
     const player = document.getElementById('movie_player');
@@ -198,6 +198,7 @@
     const player = document.getElementById('movie_player');
     const fs = Math.round(ST.s.ytFontSize * (player && player.clientHeight > 700 ? 1.4 : 1));
     box.style.fontSize = fs + 'px';
+    box.style.setProperty('--yt-tr', ST.s.ytTransColor || '#ffe08a');
     const kids = [];
     if (ST.s.ytShowOriginal) kids.push(ST.el('div', {}, ST.el('span', { class: 'line o', text: c.text })));
     if (c.tr) kids.push(ST.el('div', {}, ST.el('span', { class: 'line tr', text: c.tr })));
@@ -251,7 +252,7 @@
   setInterval(check, 1500);
   ST.ready.then(check);
   ST.onSettings((ch) => {
-    if (ch.ytShowOriginal || ch.ytFontSize) renderOverlay();
+    if (ch.ytShowOriginal || ch.ytFontSize || ch.ytTransColor) renderOverlay();
     if (ch.langA || ch.langB) yt.retranslate(yt.engine);
   });
 })();

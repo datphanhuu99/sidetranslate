@@ -1,29 +1,35 @@
 // Hệ thiết kế dùng chung: màu, chữ, component. Dùng trong Shadow DOM (content) và trang popup/options.
-var ST_THEME_CSS = `
-:host, :root {
-  --font: "ST Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+// Biến màu sáng/tối tách riêng để ép chế độ và đổi màu chủ đạo (stThemeOverride)
+var ST_LIGHT_VARS = `
   --bg: #ffffff; --bg-soft: #f7f7fb; --bg-muted: #eef0f6; --bg-hover: #f0f1f8;
   --border: #e4e6ef; --border-strong: #d3d6e3;
   --text: #1b1d2a; --text-2: #5d6275; --text-3: #8b90a4;
   --accent: #5b5bd6; --accent-hover: #4b4bc6; --accent-soft: #ededfc; --accent-text: #4343b8;
+  --grad: linear-gradient(135deg, #6366f1, #a855f7);
   --live: #4d8a00; --trans: #3f3fb0; --danger: #d93d42; --success: #1f9d55;
-  --radius-s: 8px; --radius: 12px; --radius-l: 16px;
   --shadow: 0 1px 2px rgba(20,22,40,.06), 0 8px 24px rgba(20,22,40,.10);
   --shadow-l: 0 2px 6px rgba(20,22,40,.08), 0 20px 48px rgba(20,22,40,.18);
+  color-scheme: light;`;
+var ST_DARK_VARS = `
+  --bg: #17181f; --bg-soft: #1d1e28; --bg-muted: #262836; --bg-hover: #23242f;
+  --border: #2e3041; --border-strong: #3b3e52;
+  --text: #ececf3; --text-2: #a7aabd; --text-3: #767a90;
+  --accent: #7c7cf0; --accent-hover: #8f8ff5; --accent-soft: #2a2a52; --accent-text: #aeaeff;
+  --grad: linear-gradient(135deg, #6366f1, #a855f7);
+  --live: #d4f53c; --trans: #b4b4ff; --danger: #f16b6f; --success: #4cc38a;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.45);
+  --shadow-l: 0 2px 6px rgba(0,0,0,.4), 0 20px 48px rgba(0,0,0,.55);
+  color-scheme: dark;`;
+
+var ST_THEME_CSS = `
+:host, :root {
+  --font: "ST Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  --radius-s: 8px; --radius: 12px; --radius-l: 16px;
+  ${ST_LIGHT_VARS}
   font: 400 14px/1.5 var(--font); color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
-@media (prefers-color-scheme: dark) {
-  :host, :root {
-    --bg: #17181f; --bg-soft: #1d1e28; --bg-muted: #262836; --bg-hover: #23242f;
-    --border: #2e3041; --border-strong: #3b3e52;
-    --text: #ececf3; --text-2: #a7aabd; --text-3: #767a90;
-    --accent: #7c7cf0; --accent-hover: #8f8ff5; --accent-soft: #2a2a52; --accent-text: #aeaeff;
-    --live: #d4f53c; --trans: #b4b4ff; --danger: #f16b6f; --success: #4cc38a;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.45);
-    --shadow-l: 0 2px 6px rgba(0,0,0,.4), 0 20px 48px rgba(0,0,0,.55);
-  }
-}
+@media (prefers-color-scheme: dark) { :host, :root { ${ST_DARK_VARS} } }
 * { box-sizing: border-box; }
 svg.i { width: 16px; height: 16px; flex: none; stroke-width: 2; }
 
@@ -73,7 +79,7 @@ select.field.sm { height: 30px; padding: 0 26px 0 9px; font-size: 13px; width: a
 .switch:checked::after { transform: translateX(16px); }
 
 .logo { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #6366f1, #a855f7); color: #fff; flex: none; }
+  background: var(--grad); color: #fff; flex: none; }
 .logo svg.i { width: 15px; height: 15px; stroke-width: 2.4; }
 
 .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent);
@@ -111,5 +117,33 @@ function stFontCSS(base) {
   for (const sub in R) for (const w of [400, 500, 600, 700])
     css += "@font-face{font-family:'ST Inter';font-style:normal;font-display:swap;font-weight:" + w +
       ";src:url(" + base + "fonts/inter-" + sub + "-" + w + "-normal.woff2) format('woff2');unicode-range:" + R[sub] + "}";
+  return css;
+}
+
+// Màu chủ đạo, chế độ sáng/tối người dùng chọn → CSS ghi đè đặt SAU ST_THEME_CSS.
+// Màu phụ sinh bằng color-mix để mọi chỗ (nút, nền nhấn, chữ bản dịch, logo) đồng bộ tone.
+var ST_THEME_PRESETS = {
+  indigo: '#5b5bd6', blue: '#2563eb', sky: '#0284c7', teal: '#0d9488', green: '#16a34a',
+  amber: '#d97706', orange: '#ea580c', rose: '#e11d48', pink: '#db2777', violet: '#7c3aed', slate: '#475569'
+};
+function stThemeOverride(s) {
+  let css = '';
+  if (s.themeMode === 'light') css += ':host, :root { ' + ST_LIGHT_VARS + ' }';
+  if (s.themeMode === 'dark') css += ':host, :root { ' + ST_DARK_VARS + ' }';
+  const vars = [];
+  const c = s.accentColor;
+  if (c && /^#[0-9a-f]{6}$/i.test(c)) {
+    vars.push('--accent: ' + c, '--accent-hover: color-mix(in srgb, ' + c + ' 85%, black)',
+      '--accent-soft: color-mix(in srgb, ' + c + ' 15%, var(--bg))',
+      '--accent-text: color-mix(in srgb, ' + c + ' 78%, var(--text))',
+      '--trans: color-mix(in srgb, ' + c + ' 70%, var(--text))',
+      '--grad: linear-gradient(135deg, ' + c + ', color-mix(in srgb, ' + c + ' 55%, #ec4899))');
+  }
+  if (s.liveColor && /^#[0-9a-f]{6}$/i.test(s.liveColor)) vars.push('--live: ' + s.liveColor);
+  if (vars.length) {
+    // đặt trong cả 2 nhánh để thắng media query dark
+    const v = vars.join('; ');
+    css += ':host, :root { ' + v + ' } @media (prefers-color-scheme: dark) { :host, :root { ' + v + ' } }';
+  }
   return css;
 }

@@ -25,7 +25,11 @@ var ST_DEFAULTS = {
   fabEnabled: true,       // nút nổi trên trang
   fabHiddenSites: [],
   fabSide: 'right',
-  fabY: null
+  fabY: null,
+  themeMode: 'auto',     // auto | light | dark
+  accentColor: '',       // '' = mặc định (chàm)
+  liveColor: '',         // màu câu đang nói trong tab Phụ đề
+  ytTransColor: '#ffe08a' // màu dòng dịch trên video
 };
 
 // Tên ngôn ngữ: ưu tiên danh sách trên, còn lại hỏi Intl (vd. 'la' → 'Tiếng La-tinh')

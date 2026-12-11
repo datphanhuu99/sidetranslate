@@ -33,11 +33,37 @@
   .keys { display: flex; flex-direction: column; gap: 8px; }
   .keys div { display: flex; justify-content: space-between; color: var(--text-2); }
   a { color: var(--accent-text); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start !important; align-items: center; }
+  .sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; padding: 0; position: relative; }
+  .sw.on { box-shadow: 0 0 0 2px var(--text); }
+  .sw.def { background: conic-gradient(#6366f1, #a855f7, #ec4899, #6366f1) !important; }
+  .sw.custom { overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+  .sw.custom input { position: absolute; inset: -6px; width: 40px; height: 40px; opacity: 0; cursor: pointer; }
+  .hex { font: 500 12px ui-monospace, monospace; color: var(--text-3); margin-left: 4px; }
+  .preview { gap: 12px; align-items: center; justify-content: flex-start !important; width: auto !important; }
+  .preview .live { color: var(--live); font-weight: 600; background: #17181f; padding: 2px 8px; border-radius: 6px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header><span class="logo" data-icon="languages"></span><div><h1>SideTranslate</h1><p>Cài đặt được lưu tự động</p></div></header>
+
+  <section>
+    <h2><span data-icon="sparkles"></span>Giao diện</h2>
+    <div class="card">
+      <div class="row"><div class="t"><b>Chế độ</b><small>Tự động theo hệ điều hành</small></div>
+        <div class="c"><div class="seg" data-seg="themeMode"><button value="auto">Tự động</button><button value="light">Sáng</button><button value="dark">Tối</button></div></div></div>
+      <div class="row col"><div class="t"><b>Màu chủ đạo</b><small>Nút, tab, logo, chữ bản dịch… tự đổi theo màu này</small></div>
+        <div class="c swatches" data-color="accentColor"></div></div>
+      <div class="row col"><div class="t"><b>Màu câu đang nói</b><small>Tô câu đang phát trong tab Phụ đề</small></div>
+        <div class="c swatches" data-color="liveColor" data-presets="#d4f53c,#4d8a00,#22d3ee,#facc15,#fb923c,#f472b6,#a78bfa,#ffffff"></div></div>
+      <div class="row col"><div class="t"><b>Màu dòng dịch trên video</b></div>
+        <div class="c swatches" data-color="ytTransColor" data-presets="#ffe08a,#ffffff,#a5f3fc,#bbf7d0,#fbcfe8,#c7d2fe,#fde047"></div></div>
+      <div class="row"><div class="t"><b>Xem trước</b></div>
+        <div class="c preview"><span class="logo" data-icon="languages"></span><button class="btn primary">Nút chính</button><span class="trans">Bản dịch</span><span class="live">Câu đang nói</span></div></div>
+      <div class="row"><div class="t"><b>Khôi phục màu mặc định</b></div><div class="c"><button class="btn outline" id="resetTheme" data-icon="rotate-cw"> Khôi phục</button></div></div>
+    </div>
+  </section>
 
   <section>
     <h2><span data-icon="languages"></span>Ngôn ngữ</h2>

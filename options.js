@@ -1,5 +1,8 @@
 (async () => {
   document.getElementById('theme').textContent = stFontCSS('') + ST_THEME_CSS;
+  const themeOv = document.createElement('style'); document.head.append(themeOv);
+  const applyTheme = async () => { themeOv.textContent = stThemeOverride(Object.assign({}, ST_DEFAULTS, await chrome.storage.sync.get(null))); };
+  applyTheme(); chrome.storage.onChanged.addListener(applyTheme);
   for (const el of document.querySelectorAll('[data-icon]')) el.append(stIcon(el.dataset.icon));
 
   const s = Object.assign({}, ST_DEFAULTS, await chrome.storage.sync.get(null));
@@ -27,6 +30,38 @@
       save({ [k]: v });
     });
   }
+
+  // bảng màu: chấm màu có sẵn + chọn màu tự do + mặc định
+  const colorRows = [];
+  for (const box of document.querySelectorAll('[data-color]')) {
+    const k = box.dataset.color;
+    const presets = box.dataset.presets ? box.dataset.presets.split(',') : Object.values(ST_THEME_PRESETS);
+    const hex = document.createElement('span'); hex.className = 'hex';
+    const mark = (v) => {
+      box.querySelectorAll('.sw').forEach((b) => b.classList.toggle('on', b.classList.contains('custom') ? !!v && !presets.includes(v) : (b.dataset.v || '') === (v || '')));
+      hex.textContent = v || 'mặc định';
+    };
+    const sw = (v, cls) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sw ' + (cls || ''); b.dataset.v = v;
+      if (v) b.style.background = v; b.title = v || 'Mặc định';
+      b.onclick = () => { mark(v); save({ [k]: v }); };
+      return b;
+    };
+    if (ST_DEFAULTS[k] === '') box.append(sw('', 'def'));
+    presets.forEach((v) => box.append(sw(v)));
+    const custom = document.createElement('label'); custom.className = 'sw custom'; custom.title = 'Chọn màu khác';
+    const pick = document.createElement('input'); pick.type = 'color'; pick.value = s[k] || presets[0];
+    pick.oninput = () => { mark(pick.value); };
+    pick.onchange = () => save({ [k]: pick.value });
+    custom.append(pick); box.append(custom, hex);
+    mark(s[k]);
+    colorRows.push([k, mark]);
+  }
+  document.getElementById('resetTheme').onclick = () => {
+    const d = { themeMode: ST_DEFAULTS.themeMode, accentColor: ST_DEFAULTS.accentColor, liveColor: ST_DEFAULTS.liveColor, ytTransColor: ST_DEFAULTS.ytTransColor };
+    save(d); colorRows.forEach(([k, mark]) => mark(d[k]));
+    document.querySelectorAll('[data-seg=themeMode] button').forEach((b) => b.classList.toggle('on', b.value === d.themeMode));
+  };
 
   for (const seg of document.querySelectorAll('[data-seg]')) {
     seg.classList.add('seg');

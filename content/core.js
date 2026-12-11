@@ -105,11 +105,18 @@ ST.makeHost = (name, css) => {
   host.style.cssText = 'position: fixed; z-index: 2147483646;';
   const root = host.attachShadow({ mode: 'open' });
   root.append(ST.el('style', { text: ':host { all: initial; }\n' + ST.BASE_CSS + (css || '') }));
+  const ov = ST.el('style', { text: stThemeOverride(ST.s) });
+  root.append(ov); ST._themeStyles.push(ov);
   document.documentElement.append(host);
   return { host, root };
 };
 
 ST.BASE_CSS = ST_THEME_CSS;
+ST._themeStyles = [];
+ST.ready.then(() => ST._themeStyles.forEach((e) => (e.textContent = stThemeOverride(ST.s))));
+ST.onSettings((ch) => {
+  if (ch.themeMode || ch.accentColor || ch.liveColor) ST._themeStyles.forEach((e) => (e.textContent = stThemeOverride(ST.s)));
+});
 ST.loadFont = () => {
   if (ST._font) return; ST._font = true;
   const st = document.createElement('style');

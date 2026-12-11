@@ -1,5 +1,8 @@
 (async () => {
   document.getElementById('theme').textContent = stFontCSS('') + ST_THEME_CSS;
+  const themeOv = document.createElement('style'); document.head.append(themeOv);
+  const applyTheme = async () => { themeOv.textContent = stThemeOverride(Object.assign({}, ST_DEFAULTS, await chrome.storage.sync.get(null))); };
+  applyTheme(); chrome.storage.onChanged.addListener(applyTheme);
   const $ = (id) => document.getElementById(id);
   $('logo').append(stIcon('languages'));
   [['i1', 'panel-right'], ['i2', 'globe'], ['i3', 'book-open'], ['i4', 'mouse-pointer-click']].forEach(([id, ic]) => $(id).append(stIcon(ic)));

@@ -17,7 +17,7 @@ Extension Chrome/Edge (MV3, không cần build): dịch bằng sidebar trái/ph�
 - Đóng gói: `./package.sh`.
 
 ## Giao diện
-- `ui-theme.js`: hệ màu/chữ/component (sáng + tối) dùng chung cho Shadow DOM, popup, options. Sửa màu ở đây.
+- `ui-theme.js`: hệ màu/chữ/component (sáng + tối) dùng chung cho Shadow DOM, popup, options. Người dùng đổi màu chủ đạo/chế độ trong Settings → `stThemeOverride()` sinh CSS ghi đè (màu phụ tạo bằng `color-mix`), áp dụng ngay cho mọi host qua `ST._themeStyles`.
 - `icons.js`: icon Lucide (ISC, `vendor/LUCIDE-LICENSE`), tạo bằng `stIcon(name)` / `ST.btn(icon, label)`. Thêm icon: lấy từ gói `lucide-static`.
 - `popup.html`: popup khi bấm icon; `content/fab.js`: nút nổi kéo thả.
 - Font Inter (OFL, `fonts/INTER-OFL-LICENSE`), khai báo `@font-face` ở document qua `ST.loadFont()` vì Shadow DOM không nhận.

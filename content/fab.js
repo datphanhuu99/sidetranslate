@@ -8,7 +8,7 @@
     .wrap.right { right: 6px; } .wrap.left { left: 6px; }
     .main { width: 42px; height: 42px; border-radius: 14px; border: 0; cursor: grab; color: #fff;
       display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: var(--shadow);
+      background: var(--grad); box-shadow: var(--shadow);
       opacity: .55; transition: opacity .2s, transform .15s, border-radius .2s; }
     .wrap:hover .main, .main.drag { opacity: 1; }
     .main:hover { transform: scale(1.05); }

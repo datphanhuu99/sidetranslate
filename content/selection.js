@@ -5,7 +5,7 @@
   const CSS = `
     .trigger { position: fixed; width: 30px; height: 30px; border-radius: 9px; border: 0; padding: 0; cursor: pointer;
       display: flex; align-items: center; justify-content: center; color: #fff;
-      background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: var(--shadow);
+      background: var(--grad); box-shadow: var(--shadow);
       animation: pop .14s ease-out; transition: transform .12s; }
     .trigger:hover { transform: scale(1.08); }
     .trigger svg.i { width: 17px; height: 17px; stroke-width: 2.3; }

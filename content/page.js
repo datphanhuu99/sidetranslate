@@ -42,7 +42,7 @@
   function start() {
     on = true; ST.pageOn = true;
     styleEl = ST.el('style', { [ST.HOST_ATTR]: 'page', text:
-      '.st-trans{display:block!important;margin-top:.25em;opacity:.9;border-left:2px solid rgba(99,102,241,.5);padding-left:.6em;font-size:.95em}' +
+      '.st-trans{display:block!important;margin-top:.25em;opacity:.9;border-left:2px solid ' + (ST.s.accentColor || '#6366f1') + '88;padding-left:.6em;font-size:.95em}' +
       'li>.st-trans,td>.st-trans,th>.st-trans{border-left:none;padding-left:0}' });
     document.documentElement.append(styleEl);
     io = new IntersectionObserver((entries) => {
