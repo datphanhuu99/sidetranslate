@@ -134,9 +134,13 @@
     if (!pushStyle) { pushStyle = document.createElement('style'); pushStyle.setAttribute(ST.HOST_ATTR, 'push'); }
     if (open && ST.s.sidebarPush) {
       // thu hẹp trang: html + các thanh cố định phổ biến (YouTube masthead, guide)
-      let css = `html { margin-${side}: ${w}px !important; width: auto !important; min-width: 0 !important; }`;
+      let css = `html { margin-${side}: ${w}px !important; width: auto !important; min-width: 0 !important; position: relative !important; }`;
       if (/(^|\.)youtube\.com$/.test(location.hostname)) {
         css += `#masthead-container.ytd-app, ytd-app #masthead-container { width: auto !important; left: ${side === 'left' ? w : 0}px !important; right: ${side === 'right' ? w : 0}px !important; }`;
+        // khung xem video đặt min-width theo chiều cao màn hình → bỏ để cột video co theo trang
+        css += `ytd-watch-flexy #columns, ytd-watch-flexy #primary, ytd-watch-flexy #primary-inner, ytd-watch-flexy #player-container-outer, ytd-watch-flexy #player-container-inner { min-width: 0 !important; }`;
+        // player do JS tính theo kích thước cửa sổ → ép vừa khung
+        css += `ytd-watch-flexy:not([fullscreen]) #movie_player { width: 100% !important; height: 100% !important; } ytd-watch-flexy:not([fullscreen]) #movie_player video.html5-main-video { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; object-fit: contain; } ytd-watch-flexy:not([fullscreen]) #movie_player .ytp-chrome-bottom { width: calc(100% - 24px) !important; left: 12px !important; }`;
         if (side === 'left') css += `tp-yt-app-drawer#guide, ytd-mini-guide-renderer { left: ${w}px !important; }`;
       }
       pushStyle.textContent = css;
