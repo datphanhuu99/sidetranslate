@@ -6,6 +6,11 @@
   };
   let waitTimer = null, overlayHost = null, overlayRoot = null, hideNative = null, gen = 0;
 
+  // ghi nhớ lựa chọn của người dùng cho lần sau: bật/tắt phụ đề trên video, track gốc
+  const prefs = { overlay: true, track: null };
+  const prefsReady = chrome.storage.local.get('ytPrefs').then(({ ytPrefs }) => { Object.assign(prefs, ytPrefs || {}); yt.overlay = prefs.overlay !== false; });
+  const savePrefs = () => chrome.storage.local.set({ ytPrefs: prefs });
+
   const notify = (w) => ST.sidebarSubs && ST.sidebarSubs(w);
   const currentId = () => location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
   const cmd = (c, extra) => window.postMessage(Object.assign({ source: 'st-yt-cmd', cmd: c }, extra), location.origin);
@@ -50,8 +55,8 @@
     const A = ST.base(ST.s.langA);
     const T = d.tracks;
     const find = (c) => c && (T.find((t) => t.lang === c.lang && t.kind === c.kind) || T.find((t) => t.lang === c.lang));
-    // ưu tiên: track người dùng đang bật > track mặc định theo âm thanh gốc > asr (ngôn ngữ nói) > thủ công khác langA
-    const pick = find(d.current) || T[d.defaultIdx] || T.find((t) => t.kind === 'asr') ||
+    // ưu tiên: track người dùng chọn lần trước > track đang bật > track mặc định theo âm thanh gốc > asr (ngôn ngữ nói) > thủ công khác langA
+    const pick = find(prefs.track) || find(d.current) || T[d.defaultIdx] || T.find((t) => t.kind === 'asr') ||
       T.find((t) => ST.base(t.lang) !== A) || T[0];
     yt.userPick = false;
     requestTrack(pick);
@@ -233,11 +238,11 @@
 
   // ---------- API cho sidebar ----------
   yt.seek = (t) => cmd('seek', { t });
-  yt.toggleOverlay = () => { yt.overlay = !yt.overlay; applyNativeHide(); renderOverlay(); };
+  yt.toggleOverlay = () => { yt.overlay = !yt.overlay; prefs.overlay = yt.overlay; savePrefs(); applyNativeHide(); renderOverlay(); };
   yt.retranslate = (engine) => { if (yt.cues.length) { gen++; translateAll(engine); } };
   yt.reload = () => start(true);
   // đổi track gốc (vd. English tự động → English thủ công)
-  yt.selectTrack = (t) => { yt.userPick = true; requestTrack(t); };
+  yt.selectTrack = (t) => { yt.userPick = true; prefs.track = { lang: t.lang, kind: t.kind }; savePrefs(); requestTrack(t); };
 
   window.addEventListener('message', (e) => {
     const d = e.data;
@@ -250,7 +255,7 @@
   const check = () => { const id = currentId(); if (id !== lastId) { lastId = id; start(); } };
   document.addEventListener('yt-navigate-finish', () => setTimeout(check, 300));
   setInterval(check, 1500);
-  ST.ready.then(check);
+  Promise.all([ST.ready, prefsReady]).then(check);
   ST.onSettings((ch) => {
     if (ch.ytShowOriginal || ch.ytFontSize || ch.ytTransColor) renderOverlay();
     if (ch.langA || ch.langB) yt.retranslate(yt.engine);

@@ -140,7 +140,7 @@
         // khung xem video đặt min-width theo chiều cao màn hình → bỏ để cột video co theo trang
         css += `ytd-watch-flexy #columns, ytd-watch-flexy #primary, ytd-watch-flexy #primary-inner, ytd-watch-flexy #player-container-outer, ytd-watch-flexy #player-container-inner { min-width: 0 !important; }`;
         // player do JS tính theo kích thước cửa sổ → ép vừa khung
-        css += `ytd-watch-flexy:not([fullscreen]) #movie_player { width: 100% !important; height: 100% !important; } ytd-watch-flexy:not([fullscreen]) #movie_player video.html5-main-video { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; object-fit: contain; } ytd-watch-flexy:not([fullscreen]) #movie_player .ytp-chrome-bottom { width: calc(100% - 24px) !important; left: 12px !important; }`;
+        css += `ytd-watch-flexy:not([fullscreen]) #movie_player { width: 100% !important; height: 100% !important; } ytd-watch-flexy:not([fullscreen]) #movie_player .html5-video-container { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; } ytd-watch-flexy:not([fullscreen]) #movie_player video.html5-main-video { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; object-fit: contain; } ytd-watch-flexy:not([fullscreen]) #movie_player .ytp-chrome-bottom { width: calc(100% - 24px) !important; left: 12px !important; }`;
         if (side === 'left') css += `tp-yt-app-drawer#guide, ytd-mini-guide-renderer { left: ${w}px !important; }`;
       }
       pushStyle.textContent = css;
