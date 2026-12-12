@@ -63,8 +63,8 @@
     .dict .ex { font-size: 13px; line-height: 1.5; color: var(--text-2); font-style: italic; border-left: 2px solid var(--border); padding-left: 8px; margin-top: 2px; }
     .dict .sec { font-size: 12px; font-weight: 600; color: var(--text-3); }
     .words-src { padding: 10px 12px; font-size: 15px; line-height: 1.8; }
-    .words-src .wd { border-radius: 4px; cursor: pointer; padding: 0 1px; }
-    .words-src .wd:hover, .words-src .wd.on { background: var(--accent-soft); color: var(--accent-text); }
+    .wd { border-radius: 4px; cursor: pointer; padding: 0 1px; }
+    .wd:hover, .wd.on { background: var(--accent-soft); color: var(--accent-text); }
     .pop { position: fixed; z-index: 5; width: min(340px, calc(100% - 24px)); max-height: 60vh; overflow: auto; box-shadow: var(--shadow);
       background: var(--bg); }
 
@@ -286,9 +286,9 @@
     }
     return box;
   }
-  // chuỗi dài: tách từ, rê chuột vào từ để xem popup từ điển
-  function renderWordSpans(text, to) {
-    const box = ST.el('div', { class: 'card words-src' });
+  // popup từ điển khi rê chuột vào từ (.wd) trong root; dùng cho tab Dịch và tab Phụ đề
+  let closeWordPop = () => {};
+  function wordPopup(box, to) {
     let pop = null, hoverT = 0, pinned = false;
     const close = () => { pop && pop.remove(); pop = null; pinned = false; box.querySelectorAll('.wd.on').forEach((x) => x.classList.remove('on')); };
     const show = async (span, pin) => {
@@ -310,16 +310,25 @@
       card.style.position = 'fixed';
       me.replaceWith(card); pop = card;
     };
-    const seg = new Intl.Segmenter(undefined, { granularity: 'word' });
-    for (const p of seg.segment(text)) {
-      if (!p.isWordLike) { box.append(p.segment); continue; }
-      const sp = ST.el('span', { class: 'wd', text: p.segment });
-      sp.addEventListener('mouseenter', () => { clearTimeout(hoverT); if (!pinned) hoverT = setTimeout(() => show(sp, false), 350); });
-      sp.addEventListener('mouseleave', () => { clearTimeout(hoverT); if (!pinned) hoverT = setTimeout(() => { if (pop && !pop.matches(':hover')) close(); }, 300); });
-      sp.addEventListener('click', () => { clearTimeout(hoverT); show(sp, true); });
-      box.append(sp);
-    }
-    box._close = close;
+    closeWordPop(); closeWordPop = close;
+    // tách text thành các span .wd; pinOnClick=false thì click để phần tử cha xử lý (vd. tua video)
+    return (parent, text, pinOnClick = true) => {
+      for (const p of seg.segment(text)) {
+        if (!p.isWordLike) { parent.append(p.segment); continue; }
+        const sp = ST.el('span', { class: 'wd', text: p.segment });
+        sp.addEventListener('mouseenter', () => { clearTimeout(hoverT); if (!pinned) hoverT = setTimeout(() => show(sp, false), 350); });
+        sp.addEventListener('mouseleave', () => { clearTimeout(hoverT); if (!pinned) hoverT = setTimeout(() => { if (pop && !pop.matches(':hover')) close(); }, 300); });
+        if (pinOnClick) sp.addEventListener('click', () => { clearTimeout(hoverT); show(sp, true); });
+        parent.append(sp);
+      }
+    };
+  }
+  const seg = new Intl.Segmenter(undefined, { granularity: 'word' });
+  // chuỗi dài: tách từ, rê chuột vào từ để xem popup từ điển
+  function renderWordSpans(text, to) {
+    const box = ST.el('div', { class: 'card words-src' });
+    wordPopup(box, to)(box, text);
+    box._close = closeWordPop;
     return box;
   }
 
@@ -421,7 +430,7 @@
   // ---------- Phụ đề ----------
   // Gom nhiều câu thành đoạn; đoạn đang phát nổi lên, câu đang nói tô màu, phần sắp tới mờ.
   const PARA_LEVELS = [1, 2, 3, 5, 8];
-  const sv = { showTr: true, view: 'both', ts: false, para: 2 }; // view: both | tr
+  const sv = { showTr: true, view: 'both', ts: false, para: 2, hover: false }; // hover: rê chuột vào từ để tra // view: both | tr
   let paras = [], cueSpan = [], trSpan = [], cuePara = [], curPara = -1, curCue = -1, userScrollAt = 0, subList = null;
   chrome.storage.local.get('subView').then(({ subView }) => Object.assign(sv, subView || {}));
   const saveSv = () => chrome.storage.local.set({ subView: sv });
@@ -475,6 +484,7 @@
       ST.el('div', { class: 'card toolbar' },
         toolBtn('languages', 'Dịch', sv.showTr, () => { sv.showTr = !sv.showTr; saveSv(); rerender(); }),
         toolBtn('rows-2', sv.view === 'tr' ? 'Chỉ dịch' : 'Song ngữ', false, () => { sv.view = sv.view === 'tr' ? 'both' : 'tr'; saveSv(); rerender(); }, !sv.showTr),
+        toolBtn('book-open', 'Tra từ', sv.hover, () => { sv.hover = !sv.hover; saveSv(); rerender(); }),
         toolBtn('clock', 'Mốc giờ', sv.ts, () => { sv.ts = !sv.ts; saveSv(); rerender(); }),
         toolBtn('fold-vertical', 'Thu gọn', false, () => { if (sv.para > 0) { sv.para--; saveSv(); rerender(); } }, sv.para === 0),
         toolBtn('unfold-vertical', 'Mở rộng', false, () => { if (sv.para < PARA_LEVELS.length - 1) { sv.para++; saveSv(); rerender(); } }, sv.para === PARA_LEVELS.length - 1),
@@ -490,14 +500,17 @@
       return;
     }
 
+    closeWordPop();
     subList = ST.el('div', { class: 'transcript ' + (sv.showTr ? 'v-' + sv.view : 'v-orig') });
     paras = groupParas(yt.cues);
+    const words = sv.hover ? wordPopup(subList, () => ST.base(yt.srcLang) === ST.base(ST.s.langA) ? ST.s.langB : ST.s.langA) : null;
     paras.forEach((p, pi) => {
       const orig = ST.el('div', { class: 'orig' }), tr = ST.el('div', { class: 'trp' });
       p.idx.forEach((i) => {
         const c = yt.cues[i];
-        const so = ST.el('span', { class: 'c', text: c.text + ' ' }), st = ST.el('span', { class: 'c', text: (c.tr || '') + ' ' });
+        const so = ST.el('span', { class: 'c', text: words ? '' : c.text + ' ' }), st = ST.el('span', { class: 'c', text: (c.tr || '') + ' ' });
         so.onclick = st.onclick = (e) => { e.stopPropagation(); yt.seek(c.start); };
+        if (words) { words(so, c.text, false); so.append(' '); }
         cueSpan[i] = so; trSpan[i] = st; cuePara[i] = pi;
         orig.append(so); tr.append(st);
       });
