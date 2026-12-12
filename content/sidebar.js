@@ -134,7 +134,7 @@
     if (!pushStyle) { pushStyle = document.createElement('style'); pushStyle.setAttribute(ST.HOST_ATTR, 'push'); }
     if (open && ST.s.sidebarPush) {
       // thu hẹp trang: html + các thanh cố định phổ biến (YouTube masthead, guide)
-      let css = `html { margin-${side}: ${w}px !important; width: auto !important; min-width: 0 !important; position: relative !important; }`;
+      let css = `html { margin-${side}: ${w}px !important; width: auto !important; min-width: 0 !important; position: relative !important; min-height: 100% !important; }`; // relative: khung absolute (ytd-app) co theo; min-height: trang PDF (embed height:100%) không bị cao 0
       if (/(^|\.)youtube\.com$/.test(location.hostname)) {
         css += `#masthead-container.ytd-app, ytd-app #masthead-container { width: auto !important; left: ${side === 'left' ? w : 0}px !important; right: ${side === 'right' ? w : 0}px !important; }`;
         // khung xem video đặt min-width theo chiều cao màn hình → bỏ để cột video co theo trang
