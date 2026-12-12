@@ -49,6 +49,25 @@
     .row:hover .acts { opacity: 1; }
 
 
+
+    .dict { position: relative; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .dict .hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .dict .w { font-size: 18px; font-weight: 700; color: var(--text); }
+    .dict .ph { font: 13px ui-monospace, monospace; color: var(--text-2); }
+    .dict .tr { font-size: 15px; color: var(--trans); font-weight: 600; }
+    .dict .pos { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text);
+      background: var(--accent-soft); padding: 2px 7px; border-radius: 6px; display: inline-block; margin-bottom: 4px; }
+    .dict .terms { display: flex; flex-wrap: wrap; gap: 4px; }
+    .dict .term { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border); color: var(--text); }
+    .dict .def { font-size: 13px; line-height: 1.5; color: var(--text); margin: 2px 0 0 0; }
+    .dict .ex { font-size: 13px; line-height: 1.5; color: var(--text-2); font-style: italic; border-left: 2px solid var(--border); padding-left: 8px; margin-top: 2px; }
+    .dict .sec { font-size: 12px; font-weight: 600; color: var(--text-3); }
+    .words-src { padding: 10px 12px; font-size: 15px; line-height: 1.8; }
+    .words-src .wd { border-radius: 4px; cursor: pointer; padding: 0 1px; }
+    .words-src .wd:hover, .words-src .wd.on { background: var(--accent-soft); color: var(--accent-text); }
+    .pop { position: fixed; z-index: 5; width: min(340px, calc(100% - 24px)); max-height: 60vh; overflow: auto; box-shadow: var(--shadow);
+      background: var(--bg); }
+
     .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); padding: 4px 6px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: none; }
     .dot.load { background: #f59e0b; } .dot.bad { background: var(--danger); }
@@ -234,6 +253,72 @@
   }
   const loading = () => [ST.el('div', { class: 'skeleton', style: 'width:85%' }), ST.el('div', { class: 'skeleton', style: 'width:60%' })];
 
+  // ---------- Từ điển ----------
+  const isWord = (t) => t.length <= 40 && !/[.!?。！？\n]/.test(t) && t.trim().split(/\s+/).length <= 3;
+  const dictReq = (word, to) => chrome.runtime.sendMessage({ type: 'dict', word, to });
+  function playWord(d) {
+    if (d.audio) { const a = new Audio(d.audio); a.play().catch(() => ST.speak(d.word, d.from)); } else ST.speak(d.word, d.from);
+  }
+  function renderDict(d, compact) {
+    const box = ST.el('div', { class: 'card dict' });
+    if (d.error) { box.append(ST.el('div', { class: 'err', text: d.error })); return box; }
+    const star = ST.btn('star', '', { cls: 'sm', title: 'Lưu vào từ vựng', onclick: async () => {
+      await ST.saveVocab({ text: d.word, translation: d.trans, from: d.from, to: d.to }); star.classList.add('active');
+    } });
+    box.append(ST.el('div', { class: 'hd' }, ST.el('span', { class: 'w', text: d.word }),
+      d.phonetic ? ST.el('span', { class: 'ph', text: d.phonetic.startsWith('/') ? d.phonetic : '/' + d.phonetic + '/' }) : '',
+      ST.btn('volume-2', '', { cls: 'sm', title: 'Phát âm', onclick: () => playWord(d) }), star),
+      ST.el('div', { class: 'tr', text: d.trans }));
+    const n = compact ? 2 : 99;
+    for (const g of d.dict.slice(0, n)) box.append(ST.el('div', {}, ST.el('span', { class: 'pos', text: g.pos }),
+      ST.el('div', { class: 'terms' }, ...g.terms.slice(0, compact ? 5 : 8).map((t) => ST.el('span', { class: 'term', text: t.w, title: t.back.join(', ') })))));
+    if (d.defs.length) {
+      box.append(ST.el('div', { class: 'sec', text: 'Nghĩa' }));
+      for (const g of d.defs.slice(0, n)) box.append(ST.el('div', {}, ST.el('span', { class: 'pos', text: g.pos }),
+        ...g.list.slice(0, compact ? 2 : 4).flatMap((x, i) => [ST.el('div', { class: 'def', text: (i + 1) + '. ' + x.g }), x.ex ? ST.el('div', { class: 'ex', text: x.ex }) : ''])));
+    }
+    if (d.examples.length) {
+      box.append(ST.el('div', { class: 'sec', text: 'Câu mẫu' }), ...d.examples.slice(0, compact ? 2 : 6).map((e) => ST.el('div', { class: 'ex', text: e })));
+    }
+    return box;
+  }
+  // chuỗi dài: tách từ, rê chuột vào từ để xem popup từ điển
+  function renderWordSpans(text, to) {
+    const box = ST.el('div', { class: 'card words-src' });
+    let pop = null, hoverT = 0, pinned = false;
+    const close = () => { pop && pop.remove(); pop = null; pinned = false; box.querySelectorAll('.wd.on').forEach((x) => x.classList.remove('on')); };
+    const show = async (span, pin) => {
+      box.querySelectorAll('.wd.on').forEach((x) => x.classList.remove('on')); span.classList.add('on');
+      pop && pop.remove();
+      pop = ST.el('div', { class: 'card pop dict' }, ...loading());
+      const r = span.getBoundingClientRect(), pr = els.panel.getBoundingClientRect();
+      pop.style.left = (pr.left + 12) + 'px'; pop.style.width = (pr.width - 24) + 'px';
+      const below = r.bottom + 6, maxH = innerHeight * 0.6;
+      pop.style.top = (below + 200 < innerHeight ? below : Math.max(8, r.top - Math.min(maxH, 320) - 6)) + 'px';
+      pinned = pin;
+      const me = pop; els.panel.append(me);
+      const d = await dictReq(span.textContent, to());
+      if (me !== pop) return;
+      const card = renderDict(d, true); card.classList.add('pop'); card.style.cssText = me.style.cssText;
+      card.addEventListener('mouseenter', () => clearTimeout(hoverT));
+      card.addEventListener('mouseleave', () => { if (!pinned) hoverT = setTimeout(close, 300); });
+      card.prepend(ST.el('div', { style: 'position:absolute;right:6px;top:6px' }, ST.btn('x', '', { cls: 'sm', onclick: close })));
+      card.style.position = 'fixed';
+      me.replaceWith(card); pop = card;
+    };
+    const seg = new Intl.Segmenter(undefined, { granularity: 'word' });
+    for (const p of seg.segment(text)) {
+      if (!p.isWordLike) { box.append(p.segment); continue; }
+      const sp = ST.el('span', { class: 'wd', text: p.segment });
+      sp.addEventListener('mouseenter', () => { clearTimeout(hoverT); if (!pinned) hoverT = setTimeout(() => show(sp, false), 350); });
+      sp.addEventListener('mouseleave', () => { clearTimeout(hoverT); if (!pinned) hoverT = setTimeout(() => { if (pop && !pop.matches(':hover')) close(); }, 300); });
+      sp.addEventListener('click', () => { clearTimeout(hoverT); show(sp, true); });
+      box.append(sp);
+    }
+    box._close = close;
+    return box;
+  }
+
   // ---------- Dịch ----------
   let lastText = '', lastTo = 'auto';
   function renderTranslate() {
@@ -263,11 +348,12 @@
         ST.el('span', { style: 'flex:1' }),
         ST.btn('sparkles', 'Gemini', { cls: 'sm ai', title: 'Dịch lại bằng Gemini', onclick: () => run('gemini') })));
     result.style.display = 'none';
+    const extra = ST.el('div', {});
 
     const update = () => { count.textContent = ta.value.length + ' ký tự'; lastText = ta.value; };
     const run = async (engine) => {
       const text = ta.value.trim();
-      if (!text) { result.style.display = 'none'; current = null; return; }
+      if (!text) { result.style.display = 'none'; current = null; extra.replaceChildren(); return; }
       const my = ++seq;
       result.style.display = '';
       outText.replaceChildren(...loading()); meta.textContent = '';
@@ -280,6 +366,16 @@
         meta.textContent = ST.langName(r.detected) + ' → ' + ST.langName(r.to) + (engine === 'gemini' ? ' · Gemini' : '');
         det.replaceChildren(ST.el('span', { text: 'Phát hiện: ' + ST.langName(r.detected) }));
         pushHistory(current);
+        const old = extra.firstChild; old && old._close && old._close();
+        if (isWord(text)) {
+          extra.replaceChildren(ST.el('div', { class: 'card dict' }, ...loading()));
+          const d = await dictReq(text, r.to);
+          if (my === seq && !d.error && (d.dict.length || d.defs.length || d.examples.length || d.phonetic)) extra.replaceChildren(renderDict(d, false));
+          else if (my === seq) extra.replaceChildren();
+        } else {
+          extra.replaceChildren(ST.el('div', { class: 'bar' }, ST.el('span', { class: 'label', text: 'Rê chuột vào từ để xem nghĩa, bấm để ghim' })),
+            renderWordSpans(text, () => (current && current.to) || toSel.value));
+        }
       } catch (e) { outText.className = 'text err'; outText.textContent = e.message; }
     };
     ta.addEventListener('input', () => { update(); clearTimeout(timer); timer = setTimeout(run, 500); });
@@ -291,7 +387,7 @@
       ST.el('div', { class: 'card input' }, ta,
         ST.el('div', { class: 'foot' }, count,
           ST.btn('x', '', { cls: 'sm', title: 'Xoá', onclick: () => { ta.value = ''; update(); run(); ta.focus(); } }))),
-      result,
+      result, extra,
       ST.el('div', { class: 'bar', style: 'margin-top:6px' }, ST.el('span', { class: 'label', text: 'Gần đây' })),
       hist);
     const showHist = async () => {

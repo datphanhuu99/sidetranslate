@@ -120,7 +120,54 @@ async function translate({ texts, to = 'auto', from = 'auto', engine }) {
   return { translations: res.map((r) => r.t), detected: res.map((r) => r.d), to: target };
 }
 
+// ---- Từ điển: Google (nghĩa theo loại từ, định nghĩa, câu mẫu) + dictionaryapi.dev (IPA, audio cho tiếng Anh) ----
+const dictCache = new Map();
+async function dictLookup(word, to) {
+  const s = await getSettings();
+  const key = word.toLowerCase() + '|' + (to || 'auto');
+  if (dictCache.has(key)) return dictCache.get(key);
+  const g = async (tl) => {
+    const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&dj=1&sl=auto&hl=' + encodeURIComponent(tl) +
+      '&tl=' + encodeURIComponent(tl) + '&dt=t&dt=bd&dt=md&dt=ex&dt=rm&q=' + encodeURIComponent(word);
+    const r = await fetch(url); if (!r.ok) throw new Error('Google HTTP ' + r.status);
+    return r.json();
+  };
+  let tl = to && to !== 'auto' ? to : s.langA;
+  let j = await g(tl);
+  if ((!to || to === 'auto') && base(j.src) === base(s.langA)) { tl = s.langB; j = await g(tl); }
+  const sent = j.sentences || [];
+  const out = {
+    word, from: j.src, to: tl,
+    trans: sent.map((x) => x.trans || '').join(''),
+    phonetic: (sent.find((x) => x.src_translit) || {}).src_translit || '',
+    dict: (j.dict || []).map((d) => ({ pos: d.pos, terms: (d.entry || []).slice(0, 8).map((e) => ({ w: e.word, back: (e.reverse_translation || []).slice(0, 4) })) })),
+    defs: (j.definitions || []).map((d) => ({ pos: d.pos, list: (d.entry || []).slice(0, 4).map((e) => ({ g: e.gloss, ex: e.example || '' })) })),
+    examples: ((j.examples || {}).example || []).slice(0, 6).map((e) => (e.text || '').replace(/<[^>]+>/g, '')),
+    audio: ''
+  };
+  if (base(j.src) === 'en' && /^[a-z][a-z' -]*$/i.test(word)) {
+    try {
+      const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word.toLowerCase()));
+      if (r.ok) {
+        const d = (await r.json())[0] || {};
+        const ph = (d.phonetics || []);
+        out.phonetic = d.phonetic || (ph.find((p) => p.text) || {}).text || out.phonetic;
+        out.audio = (ph.find((p) => /-us\.mp3$/.test(p.audio || '')) || ph.find((p) => p.audio) || {}).audio || '';
+        if (!out.defs.length) out.defs = (d.meanings || []).map((m) => ({ pos: m.partOfSpeech, list: m.definitions.slice(0, 4).map((x) => ({ g: x.definition, ex: x.example || '' })) }));
+        if (!out.examples.length) out.examples = (d.meanings || []).flatMap((m) => m.definitions.map((x) => x.example).filter(Boolean)).slice(0, 6);
+      }
+    } catch {}
+  }
+  if (dictCache.size > 500) dictCache.delete(dictCache.keys().next().value);
+  dictCache.set(key, out);
+  return out;
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.type === 'dict') {
+    dictLookup(msg.word, msg.to).then(reply, (e) => reply({ error: String(e.message || e) }));
+    return true;
+  }
   if (msg.type === 'translate') {
     translate(msg).then(reply, (e) => reply({ error: String(e.message || e) }));
     return true;
