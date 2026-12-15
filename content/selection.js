@@ -93,7 +93,9 @@
     let rect = sel.getRangeAt(0).getBoundingClientRect();
     const a = document.activeElement;
     if ((!rect.width && !rect.height) && a) rect = a.getBoundingClientRect();
-    return { text: text.slice(0, 5000), rect };
+    const n = sel.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement);
+    const editable = !!(a && (a.matches('input, textarea') || a.isContentEditable)) || !!(el && el.isContentEditable);
+    return { text: text.slice(0, 5000), rect, editable };
   }
 
   document.addEventListener('mousedown', (e) => {
@@ -101,14 +103,23 @@
     hide();
   }, true);
 
+  let lastSideText = '';
+  document.addEventListener('mousedown', () => { lastSideText = ''; }, true);
   document.addEventListener('mouseup', (e) => {
     if (ST.isOurs(e.target)) return;
     setTimeout(async () => {
       await ST.ready;
-      const mode = ST.s.selectionMode;
+      // Trình xem PDF: dịch ngay, tại chỗ (popup) hoặc trong sidebar theo pdfSelect
+      let mode = ST.isPdf ? ({ popup: 'auto', sidebar: 'sidebar' }[ST.s.pdfSelect] || 'off') : ST.s.selectionMode;
       if (mode === 'off') return;
       const info = selectionInfo();
       if (!info) return;
+      // Đang nhập liệu (input/textarea/contenteditable): không tự dịch, chỉ hiện nút để người dùng bấm
+      if (info.editable && mode !== 'button') mode = 'button';
+      if (mode === 'sidebar') {
+        if (info.text !== lastSideText && ST.sidebarText) { lastSideText = info.text; ST.sidebarText(info.text); }
+        return;
+      }
       lastRect = info.rect;
       if (mode === 'auto') return showBubble(info.text, info.rect);
       const root = ensure();

@@ -23,6 +23,8 @@ var ST_DEFAULTS = {
   ytOpenSidebar: false,
   pageAlwaysSites: [],
   fabEnabled: true,       // nút nổi trên trang
+  pdfViewer: true,        // mở PDF bằng trình xem pdf.js kèm theo để dịch được
+  pdfSelect: 'sidebar',   // bôi đen trong PDF: popup (tại chỗ) | sidebar | off
   fabHiddenSites: [],
   fabSide: 'right',
   fabY: null,

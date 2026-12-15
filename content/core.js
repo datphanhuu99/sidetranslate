@@ -22,12 +22,17 @@ ST.base = (l) => (l || '').toLowerCase().split('-')[0];
 ST.langName = stLangName;
 
 // ---- Dịch ----
+// Extension vừa reload/cập nhật → script cũ trên tab mất kết nối, phải tải lại trang
+const ST_STALE = 'SideTranslate vừa được cập nhật. Tải lại trang (F5) để dùng tiếp.';
+const stErr = (m) => new Error(/context invalidated|Receiving end does not exist/i.test(m) || !chrome.runtime?.id ? ST_STALE : m);
 ST.bg = (msg) => new Promise((res, rej) => {
-  chrome.runtime.sendMessage(msg, (r) => {
-    if (chrome.runtime.lastError) return rej(new Error(chrome.runtime.lastError.message));
-    if (!r || r.error) return rej(new Error(r ? r.error : 'Không có phản hồi'));
-    res(r);
-  });
+  try {
+    chrome.runtime.sendMessage(msg, (r) => {
+      if (chrome.runtime.lastError) return rej(stErr(chrome.runtime.lastError.message));
+      if (!r || r.error) return rej(new Error(r ? r.error : 'Không có phản hồi'));
+      res(r);
+    });
+  } catch (e) { rej(stErr(e.message)); }
 });
 
 ST._builtin = {};
@@ -144,6 +149,7 @@ ST.logo = () => ST.el('span', { class: 'logo' }, ST.icon('languages'));
 ST.handlers = {};
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (window.top !== window) return; // chỉ frame chính xử lý
+  if (msg._tab != null && msg._tab !== ST.tabId) return; // tin gửi qua runtime cho trang xem PDF của tab khác
   const h = ST.handlers[msg.type];
   if (h) { const r = h(msg); reply(r === undefined ? { ok: true } : r); }
 });

@@ -182,6 +182,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 // Tab mở trước khi cài/reload extension chưa có content script → nạp rồi gửi lại
 async function sendTab(tabId, msg) {
   try { return await chrome.tabs.sendMessage(tabId, msg); } catch (e) {}
+  // Trình xem PDF của extension: không nhận tabs.sendMessage/executeScript → gửi qua runtime
+  try {
+    const r = await chrome.runtime.sendMessage(Object.assign({ _tab: tabId }, msg));
+    if (r) return r;
+  } catch (e) {}
   try {
     const files = chrome.runtime.getManifest().content_scripts[0].js;
     await chrome.scripting.executeScript({ target: { tabId }, files });
@@ -214,3 +219,32 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'st-page') sendTab(tab.id, { type: 'togglePage' });
   if (info.menuItemId === 'st-side') sendTab(tab.id, { type: 'toggleSidebar' });
 });
+
+// ---- PDF: mở bằng pdf.js kèm theo (trình xem PDF của Chrome chặn content script) ----
+const PDF_VIEWER = chrome.runtime.getURL('vendor/pdfjs/web/viewer.html');
+const pdfOpened = new Map(); // tabId → url vừa chuyển, tránh lặp khi bấm Back
+
+async function openInViewer(tabId, url) {
+  if (!/^(https?|file|ftp):/i.test(url) || /#stnative$/.test(url)) return;
+  if (!(await getSettings()).pdfViewer) return;
+  if (pdfOpened.get(tabId) === url) { pdfOpened.delete(tabId); return; } // Back về PDF gốc → để Chrome mở
+  pdfOpened.set(tabId, url);
+  chrome.tabs.update(tabId, { url: PDF_VIEWER + '?file=' + encodeURIComponent(url) });
+}
+
+// http(s): nhận biết theo Content-Type (kể cả URL không có đuôi .pdf)
+chrome.webRequest.onHeadersReceived.addListener((d) => {
+  if (d.tabId < 0 || d.statusCode >= 300) return;
+  const h = (n) => ((d.responseHeaders || []).find((x) => x.name.toLowerCase() === n) || {}).value || '';
+  const ct = h('content-type').toLowerCase();
+  const isPdf = ct.startsWith('application/pdf') ||
+    (ct.startsWith('application/octet-stream') && /\.pdf($|[?#])/i.test(d.url));
+  if (!isPdf || /^\s*attachment/i.test(h('content-disposition'))) return;
+  openInViewer(d.tabId, d.url);
+}, { urls: ['<all_urls>'], types: ['main_frame'] }, ['responseHeaders']);
+
+// file://: không có header → theo đuôi .pdf
+chrome.webNavigation.onCommitted.addListener((d) => {
+  if (d.frameId === 0 && /^file:.*\.pdf$/i.test(d.url.split(/[?#]/)[0])) openInViewer(d.tabId, d.url);
+});
+chrome.tabs.onRemoved.addListener((id) => pdfOpened.delete(id));
