@@ -2,8 +2,12 @@
 
 Extension Chrome/Edge (MV3, không cần build): dịch bằng sidebar trái/phải, bôi đen → popup, dịch trang song ngữ, dịch ô nhập (Alt+T), phụ đề YouTube song ngữ.
 
-## Cài thử
-`chrome://extensions` → bật Developer mode → Load unpacked → chọn thư mục này.
+## Cài đặt
+1. Tải `sidetranslate-x.y.z.zip` mới nhất ở [Releases](https://github.com/datphanhuu99/sidetranslate/releases/latest) rồi giải nén.
+2. Mở `chrome://extensions` (Edge: `edge://extensions`) → bật **Developer mode**.
+3. Bấm **Load unpacked** → chọn thư mục vừa giải nén.
+
+Từ mã nguồn: clone repo rồi Load unpacked chính thư mục repo.
 
 ## Phím tắt
 - Alt+S: bật/tắt sidebar (hoặc bấm icon) · Alt+P: dịch trang song ngữ · Alt+T: dịch ô đang gõ (Ctrl+Z hoàn tác)
