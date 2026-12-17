@@ -1,0 +1,6 @@
+{
+  "name": { "message": "SideTranslate" },
+  "description": { "message": "Dịch nhanh bằng sidebar trái/phải, bôi đen, dịch trang song ngữ, dịch ô nhập và phụ đề YouTube song ngữ." },
+  "cmdSidebar": { "message": "Bật/tắt sidebar" },
+  "cmdPage": { "message": "Dịch cả trang song ngữ" }
+}

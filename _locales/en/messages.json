@@ -1,0 +1,6 @@
+{
+  "name": { "message": "SideTranslate" },
+  "description": { "message": "Translate with a side panel, on text selection, bilingual pages, input boxes and bilingual YouTube subtitles." },
+  "cmdSidebar": { "message": "Toggle sidebar" },
+  "cmdPage": { "message": "Translate the whole page (bilingual)" }
+}
