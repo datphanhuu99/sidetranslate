@@ -16,6 +16,7 @@ var ST_DEFAULTS = {
   sidebarWidth: 380,
   sidebarPush: true,      // đẩy trang sang thay vì che
   selectionMode: 'button', // button | auto | off
+  selectionToSidebar: true, // sidebar đang mở → bôi đen dịch trong sidebar
   inputHotkey: true,      // Alt+T dịch ô nhập
   ytEnabled: true,
   ytFontSize: 20,

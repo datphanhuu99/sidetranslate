@@ -85,8 +85,25 @@
     run();
   }
 
+  // Bôi lệch giữa từ → nới vùng chọn ra trọn từ (cả vùng chọn thật, để copy cũng đúng)
+  const WORD = /[\p{L}\p{N}\p{M}'’_-]/u;
+  function snapToWords(sel) {
+    if (sel.rangeCount !== 1) return;
+    const r = sel.getRangeAt(0);
+    const sc = r.startContainer, ec = r.endContainer;
+    let so = r.startOffset, eo = r.endOffset;
+    if (sc.nodeType === 3) { const t = sc.data; if (so > 0 && so < t.length && WORD.test(t[so]) && WORD.test(t[so - 1])) while (so > 0 && WORD.test(t[so - 1])) so--; }
+    if (ec.nodeType === 3) { const t = ec.data; if (eo > 0 && eo < t.length && WORD.test(t[eo - 1]) && WORD.test(t[eo])) while (eo < t.length && WORD.test(t[eo])) eo++; }
+    if (so === r.startOffset && eo === r.endOffset) return;
+    const backward = sel.anchorNode === ec && sel.anchorOffset === r.endOffset && !r.collapsed && sel.focusNode === sc;
+    const nr = document.createRange(); nr.setStart(sc, so); nr.setEnd(ec, eo);
+    if (backward) sel.setBaseAndExtent(ec, eo, sc, so); else { sel.removeAllRanges(); sel.addRange(nr); }
+  }
+
   function selectionInfo() {
     const sel = getSelection();
+    const a0 = document.activeElement;
+    if (!sel.isCollapsed && !(a0 && (a0.matches('input, textarea') || a0.isContentEditable))) snapToWords(sel);
     const text = sel.toString().trim();
     if (!text || sel.rangeCount === 0) return null;
     if (ST.isOurs(sel.anchorNode)) return null;
@@ -98,10 +115,15 @@
     return { text: text.slice(0, 5000), rect, editable };
   }
 
+  let inside = false; // đang thao tác trong popup → không ẩn khi vùng chọn của trang mất
   document.addEventListener('mousedown', (e) => {
-    if (e.composedPath().some((n) => n.getAttribute && n.getAttribute(ST.HOST_ATTR) === 'selection')) return;
-    hide();
+    inside = e.composedPath().some((n) => n.getAttribute && n.getAttribute(ST.HOST_ATTR) === 'selection');
+    if (!inside) hide();
   }, true);
+  document.addEventListener('selectionchange', () => {
+    if (inside || (!btn && !bubble)) return;
+    if (!getSelection().toString().trim()) hide();
+  });
 
   let lastSideText = '';
   document.addEventListener('mousedown', () => { lastSideText = ''; }, true);
@@ -116,6 +138,7 @@
       if (!info) return;
       // Đang nhập liệu (input/textarea/contenteditable): không tự dịch, chỉ hiện nút để người dùng bấm
       if (info.editable && mode !== 'button') mode = 'button';
+      else if (!info.editable && ST.s.selectionToSidebar && ST.sidebarIsOpen && ST.sidebarIsOpen()) mode = 'sidebar';
       if (mode === 'sidebar') {
         if (info.text !== lastSideText && ST.sidebarText) { lastSideText = info.text; ST.sidebarText(info.text); }
         return;

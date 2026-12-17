@@ -56,6 +56,12 @@
     chrome.storage.sync.set({ pageAlwaysSites: [...set] });
     if ($('always').checked && !$('page').checked) { $('page').checked = true; tab({ type: 'togglePage' }); }
   };
-  $('fab').checked = s.fabEnabled;
-  $('fab').onchange = () => chrome.storage.sync.set({ fabEnabled: $('fab').checked });
+  // Nút nổi: bật = bật chung + bỏ site khỏi danh sách ẩn; tắt = ẩn trên site này (giống nút ẩn trên trang)
+  const hidden = new Set(s.fabHiddenSites || []);
+  $('fab').checked = s.fabEnabled && !(st && hidden.has(st.host));
+  $('fab').onchange = () => {
+    if (!st || st.error) return chrome.storage.sync.set({ fabEnabled: $('fab').checked });
+    $('fab').checked ? hidden.delete(st.host) : hidden.add(st.host);
+    chrome.storage.sync.set({ fabHiddenSites: [...hidden], ...($('fab').checked ? { fabEnabled: true } : {}) });
+  };
 })();
