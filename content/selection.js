@@ -125,12 +125,15 @@
     if (!getSelection().toString().trim()) hide();
   });
 
-  let lastSideText = '';
-  document.addEventListener('mousedown', () => { lastSideText = ''; }, true);
+  let lastSideText = '', selAtDown = '';
+  document.addEventListener('mousedown', () => { lastSideText = ''; selAtDown = getSelection().toString().trim(); }, true);
   document.addEventListener('mouseup', (e) => {
     if (ST.isOurs(e.target)) return;
     setTimeout(async () => {
       await ST.ready;
+      // vùng chọn cũ còn sót (vd. bôi đen trong sidebar rồi bấm vào video) → không coi là bôi đen mới
+      const raw = getSelection().toString().trim();
+      if (raw && raw === selAtDown) return;
       // Trình xem PDF: dịch ngay, tại chỗ (popup) hoặc trong sidebar theo pdfSelect
       let mode = ST.isPdf ? ({ popup: 'auto', sidebar: 'sidebar' }[ST.s.pdfSelect] || 'off') : ST.s.selectionMode;
       if (mode === 'off') return;

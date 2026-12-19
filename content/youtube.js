@@ -348,6 +348,10 @@
       item('Phụ đề', modeName(), () => { yt.cycleMode(); notify('status'); }),
       item('Tra từ khi rê chuột', prefs.hover, () => { prefs.hover = !prefs.hover; savePrefs(); renderOverlay(); }),
       item('Dịch lại bằng Gemini', undefined, () => yt.retranslate('gemini')),
+      item('Tự mở sidebar khi xem video', !!ST.s.ytOpenSidebar, () => {
+        const v = !ST.s.ytOpenSidebar; ST.s.ytOpenSidebar = v; ST.set({ ytOpenSidebar: v });
+        if (v && ST.sidebarOpen) ST.sidebarOpen();
+      }),
       item('Mở SideTranslate', undefined, () => ST.sidebarOpen && ST.sidebarOpen()));
     overlayRoot.append(menuEl);
     setTimeout(() => document.addEventListener('click', () => { menuEl && menuEl.remove(); menuEl = null; }, { once: true }), 0);

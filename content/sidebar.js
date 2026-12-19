@@ -243,6 +243,7 @@
   ST.sidebarToggle = toggle;
 
   function setMode(m) {
+    closeWordPop(); els.panel.querySelectorAll('.pop').forEach((x) => x.remove());
     mode = m;
     for (const k in els.tabs) els.tabs[k].classList.toggle('on', k === m);
     els.body.replaceChildren();
