@@ -3,6 +3,19 @@ importScripts('langs.js');
 const cache = new Map(); // key: engine|to|text → {t, d}
 const CACHE_MAX = 3000;
 
+// Cache lưu vào storage.session để không mất khi service worker bị tắt.
+const cacheLoaded = chrome.storage.session.get('stCache').then((o) => {
+  for (const [k, v] of (o.stCache || [])) cache.set(k, v);
+}).catch(() => {});
+let cacheSaveT = null;
+function cacheSave() {
+  if (cacheSaveT) return;
+  cacheSaveT = setTimeout(() => {
+    cacheSaveT = null;
+    chrome.storage.session.set({ stCache: [...cache].slice(-1500) }).catch(() => {});
+  }, 2000);
+}
+
 async function getSettings() {
   return Object.assign({}, ST_DEFAULTS, await chrome.storage.sync.get(null));
 }
@@ -11,6 +24,34 @@ function cacheGet(k) { return cache.get(k); }
 function cacheSet(k, v) {
   if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
   cache.set(k, v);
+  cacheSave();
+}
+
+// ---- Hàng đợi chung cho request Google: giới hạn đồng thời, giãn cách, backoff khi 429 ----
+const GQ = { max: 2, gap: 150, active: 0, last: 0, pauseUntil: 0, waiting: [] };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function gSlot() {
+  while (GQ.active >= GQ.max) await new Promise((r) => GQ.waiting.push(r));
+  GQ.active++;
+  const wait = Math.max(GQ.pauseUntil, GQ.last + GQ.gap) - Date.now();
+  if (wait > 0) await sleep(wait);
+  GQ.last = Date.now();
+}
+function gRelease() { GQ.active--; const n = GQ.waiting.shift(); if (n) n(); }
+
+async function gFetch(url, opts) {
+  for (let attempt = 0; ; attempt++) {
+    await gSlot();
+    let r;
+    try { r = await fetch(url, opts); } finally { gRelease(); }
+    if ((r.status !== 429 && r.status !== 503) || attempt >= 3) {
+      if (!r.ok) throw new Error('Google HTTP ' + r.status + (r.status === 429 ? ' (Google đang giới hạn, thử lại sau ít phút)' : ''));
+      return r;
+    }
+    const ra = parseInt(r.headers.get('Retry-After'), 10);
+    const delay = ra > 0 ? ra * 1000 : 1000 * 2 ** attempt;
+    GQ.pauseUntil = Math.max(GQ.pauseUntil, Date.now() + delay); // tạm dừng mọi request khác
+  }
 }
 
 const base = (l) => (l || '').toLowerCase().split('-')[0];
@@ -19,12 +60,11 @@ const base = (l) => (l || '').toLowerCase().split('-')[0];
 async function googleOne(text, to, from = 'auto') {
   const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=' +
     encodeURIComponent(from) + '&tl=' + encodeURIComponent(to);
-  const r = await fetch(url, {
+  const r = await gFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'q=' + encodeURIComponent(text)
   });
-  if (!r.ok) throw new Error('Google HTTP ' + r.status);
   const j = await r.json();
   return { t: (j[0] || []).map((x) => x[0] || '').join(''), d: j[2] || from };
 }
@@ -41,8 +81,7 @@ async function googleMany(texts, to, from = 'auto') {
     const body = idx.map((k) => 'q=' + encodeURIComponent(texts[k])).join('&');
     const url = 'https://translate.googleapis.com/translate_a/t?client=gtx&sl=' +
       encodeURIComponent(from) + '&tl=' + encodeURIComponent(to);
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
-    if (!r.ok) throw new Error('Google HTTP ' + r.status);
+    const r = await gFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
     let j = await r.json();
     if (!Array.isArray(j)) j = [j];
     if (idx.length === 1 && typeof j[0] === 'string' && j.length === 2 && from === 'auto') j = [j];
@@ -83,6 +122,7 @@ async function gemini(texts, to, s) {
 // to: mã ngôn ngữ, hoặc 'auto' = tự đảo giữa langA và langB
 async function translate({ texts, to = 'auto', from = 'auto', engine }) {
   const s = await getSettings();
+  await cacheLoaded;
   engine = engine === 'gemini' ? 'gemini' : 'google';
   const single = texts.length === 1;
   let target = to === 'auto' ? s.langA : to;
@@ -129,7 +169,7 @@ async function dictLookup(word, to) {
   const g = async (tl) => {
     const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&dj=1&sl=auto&hl=' + encodeURIComponent(tl) +
       '&tl=' + encodeURIComponent(tl) + '&dt=t&dt=bd&dt=md&dt=ex&dt=rm&q=' + encodeURIComponent(word);
-    const r = await fetch(url); if (!r.ok) throw new Error('Google HTTP ' + r.status);
+    const r = await gFetch(url);
     return r.json();
   };
   let tl = to && to !== 'auto' ? to : s.langA;

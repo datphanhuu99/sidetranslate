@@ -36,7 +36,7 @@
         el.append(ST.el('font', { class: 'st-trans', text: t }));
       });
     }).catch((e) => console.warn('[SideTranslate]', e.message));
-    if (queue.size) timer = setTimeout(flush, 200);
+    if (queue.size) timer = setTimeout(flush, 500);
   }
 
   function start() {
@@ -47,7 +47,7 @@
     document.documentElement.append(styleEl);
     io = new IntersectionObserver((entries) => {
       for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); queue.add(en.target); }
-      if (queue.size && !timer) timer = setTimeout(flush, 150);
+      if (queue.size && !timer) timer = setTimeout(flush, 300);
     }, { rootMargin: '600px 0px' });
     mo = new MutationObserver((muts) => {
       for (const m of muts) for (const n of m.addedNodes) {
