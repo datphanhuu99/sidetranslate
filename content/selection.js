@@ -56,7 +56,7 @@
       try {
         current = await ST.translate(text, { to: toSel.value, engine });
         res.textContent = current.text;
-        from.textContent = ST.langName(current.detected) + (engine === 'gemini' ? ' · Gemini' : '');
+        from.textContent = ST.langName(current.detected) + ((engine || ST.s.engine) === 'gemini' ? ' · Gemini' : '');
         if (toSel.value === 'auto') toSel.options[0].text = 'Tự động · ' + ST.langName(current.to);
         saveBtn.classList.remove('active');
       } catch (e) { res.className = 'res err'; res.textContent = e.message; }

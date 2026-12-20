@@ -420,7 +420,7 @@
         srcView.replaceChildren(); words(srcView, text);
         if (document.activeElement !== ta && !(ta.getRootNode().activeElement === ta)) readMode();
         saveBtn.classList.remove('active');
-        meta.textContent = ST.langName(r.detected) + ' → ' + ST.langName(r.to) + (engine === 'gemini' ? ' · Gemini' : '');
+        meta.textContent = ST.langName(r.detected) + ' → ' + ST.langName(r.to) + ((engine || ST.s.engine) === 'gemini' ? ' · Gemini' : '');
         det.replaceChildren(ST.el('span', { text: 'Phát hiện: ' + ST.langName(r.detected) }));
         pushHistory(current);
         const old = extra.firstChild; old && old._close && old._close();

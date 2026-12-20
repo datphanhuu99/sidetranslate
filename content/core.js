@@ -71,6 +71,8 @@ ST.translate = async (texts, opts = {}) => {
   const arr = Array.isArray(texts) ? texts : [texts];
   const to = opts.to || 'auto';
   let r;
+  // Settings "Chỉ AI": mọi lần dịch đều dùng Gemini
+  opts = Object.assign({}, opts, { engine: opts.engine || (ST.s.engine === 'gemini' ? 'gemini' : undefined) });
   if (opts.engine !== 'gemini' && ST.s.engine === 'builtin') {
     try { r = await withTimeout(builtinTranslate(arr, to), 8000, 'builtin timeout'); } catch (e) { r = null; }
   }

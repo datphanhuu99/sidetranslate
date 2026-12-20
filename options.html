@@ -87,8 +87,8 @@
   <section>
     <h2><span data-icon="sparkles"></span>Engine dịch</h2>
     <div class="card">
-      <div class="row"><div class="t"><b>Engine mặc định</b><small>Dịch có sẵn chạy offline trên Chrome/Edge mới; không hỗ trợ thì dùng Google</small></div>
-        <div class="c"><select class="field" data-k="engine"><option value="google">Google Translate</option><option value="builtin">Có sẵn của trình duyệt</option></select></div></div>
+      <div class="row"><div class="t"><b>Engine mặc định</b><small>Dịch có sẵn chạy offline trên Chrome/Edge mới; không hỗ trợ thì dùng Google. "Chỉ AI" dịch mọi thứ bằng Gemini (cần API key, chậm hơn, tốn quota)</small></div>
+        <div class="c"><select class="field" data-k="engine"><option value="google">Google Translate</option><option value="builtin">Có sẵn của trình duyệt</option><option value="gemini">Chỉ AI (Gemini)</option></select></div></div>
       <div class="row"><div class="t"><b>Gemini API key</b><small>Chỉ dùng khi bấm nút Gemini. Lấy key ở <a href="https://aistudio.google.com/apikey" target="_blank">AI Studio</a></small></div>
         <div class="c"><input type="password" class="field" data-k="geminiKey" placeholder="AIza…"></div></div>
       <div class="row"><div class="t"><b>Gemini model</b><small id="gmStatus">Nhập API key để tải danh sách model</small></div><div class="c"><input type="text" class="field" data-k="geminiModel" list="gmList" autocomplete="off"><datalist id="gmList"></datalist></div></div>
