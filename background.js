@@ -101,8 +101,10 @@ async function gemini(texts, to, s) {
   const prompt = 'Translate each string in the JSON array below into ' + lang +
     '. Keep meaning and tone natural, keep the array length and order. ' +
     'Return ONLY a JSON array of translated strings.\n\n' + JSON.stringify(texts);
+  // chuẩn hoá tên model người dùng nhập: bỏ "models/", khoảng trắng; trống thì dùng mặc định
+  const model = String(s.geminiModel || '').trim().replace(/^models\//, '').replace(/\s+/g, '-').toLowerCase() || ST_DEFAULTS.geminiModel;
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(s.geminiModel) + ':generateContent?key=' + encodeURIComponent(s.geminiKey);
+    encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(s.geminiKey);
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
