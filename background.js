@@ -97,6 +97,7 @@ async function googleMany(texts, to, from = 'auto') {
 }
 
 // ---- Gemini ----
+const geminiVariant = new Map(); // model → chỉ số cấu hình chạy được
 async function gemini(texts, to, s) {
   if (!s.geminiKey) throw new Error('Chưa nhập Gemini API key trong Settings');
   const lang = ST_LANGS[to] || to;
@@ -107,12 +108,23 @@ async function gemini(texts, to, s) {
   const model = String(s.geminiModel || '').trim().replace(/^models\//, '').replace(/\s+/g, '-').toLowerCase() || ST_DEFAULTS.geminiModel;
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
     encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(s.geminiKey);
-  // Dịch không cần "suy nghĩ": tắt/giảm thinking cho nhanh. Model không nhận cấu hình nào thì thử cái tiếp theo.
-  const thinkOpts = [{ thinkingBudget: 0 }, { thinkingLevel: 'low' }, { thinkingBudget: 128 }, null];
+  // Dịch không cần "suy nghĩ": tắt/giảm thinking cho nhanh. Mỗi model nhận cấu hình khác nhau (có model báo
+  // "invalid argument" chung chung) → gặp 400 thì thử cấu hình tiếp theo, nhớ cấu hình chạy được cho từng model.
+  const variants = [
+    { mime: true, think: { thinkingBudget: 0 } },
+    { mime: true, think: { thinkingLevel: 'low' } },
+    { mime: true, think: { thinkingBudget: 128 } },
+    { mime: true, think: null },
+    { mime: false, think: null } // vd. Gemma không nhận responseMimeType
+  ];
+  const known = geminiVariant.get(model);
+  const order = known !== undefined ? [known, ...variants.keys()].filter((v, i, a) => a.indexOf(v) === i) : [...variants.keys()];
   let r, j;
-  for (const think of thinkOpts) {
-    const generationConfig = { responseMimeType: 'application/json', temperature: 0.2 };
-    if (think) generationConfig.thinkingConfig = think;
+  for (const vi of order) {
+    const v = variants[vi];
+    const generationConfig = { temperature: 0.2 };
+    if (v.mime) generationConfig.responseMimeType = 'application/json';
+    if (v.think) generationConfig.thinkingConfig = v.think;
     r = await fetch(url, {
       method: 'POST',
       signal: AbortSignal.timeout(90000),
@@ -120,11 +132,13 @@ async function gemini(texts, to, s) {
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig })
     });
     j = await r.json();
-    if (r.ok || r.status !== 400 || !/think/i.test(j.error && j.error.message || '')) break;
+    if (r.ok) { geminiVariant.set(model, vi); break; }
+    if (r.status !== 400) break;
   }
   if (!r.ok) throw new Error('Gemini: ' + (j.error && j.error.message || r.status));
   const txt = j.candidates[0].content.parts.filter((p) => !p.thought).map((p) => p.text).join('');
-  const arr = JSON.parse(txt);
+  const m = txt.match(/\[[\s\S]*\]/);
+  const arr = JSON.parse(m ? m[0] : txt);
   if (!Array.isArray(arr) || arr.length !== texts.length) throw new Error('Gemini trả kết quả sai định dạng');
   return arr.map((t) => ({ t: String(t), d: 'auto' }));
 }
