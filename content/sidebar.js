@@ -209,6 +209,12 @@
     });
     els.sideBtn = ST.btn('panel-left', '', { onclick: () => ST.set({ sidebarSide: ST.s.sidebarSide === 'left' ? 'right' : 'left' }) });
     els.pageBtn = ST.btn('globe', '', { title: 'Dịch cả trang song ngữ (Alt+P)', onclick: () => { ST.togglePage && ST.togglePage(); applyLayout(); } });
+    // bật/tắt nhanh "Chỉ AI": lưu engine cũ để tắt thì quay về
+    els.aiBtn = ST.btn('sparkles', '', { onclick: () => {
+      if (ST.s.engine === 'gemini') ST.set({ engine: ST.s.engineNoAI || 'google' });
+      else ST.set({ engine: 'gemini', engineNoAI: ST.s.engine || 'google' });
+    } });
+    markAi();
     els.tabs = {};
     const tab = (id, icon, label) => {
       const b = ST.el('button', { type: 'button', onclick: () => setMode(id) }, ST.icon(icon), ST.el('span', { text: label }));
@@ -219,7 +225,7 @@
       grip,
       ST.el('div', { class: 'head' },
         ST.el('div', { class: 'brand' }, ST.logo(), ST.el('span', { text: 'SideTranslate' })),
-        els.pageBtn, els.sideBtn,
+        els.aiBtn, els.pageBtn, els.sideBtn,
         ST.btn('settings', '', { title: 'Cài đặt', onclick: () => chrome.runtime.sendMessage({ type: 'openOptions' }) }),
         ST.btn('x', '', { title: 'Đóng (Alt+S)', onclick: () => toggle(false) })),
       ST.el('div', { class: 'tabs' }, ST.el('div', { class: 'seg' },
@@ -242,6 +248,12 @@
   ST.sidebarIsOpen = () => open;
   ST.sidebarToggle = toggle;
 
+  function markAi() {
+    if (!els.aiBtn) return;
+    const on = ST.s.engine === 'gemini';
+    els.aiBtn.classList.toggle('active', on);
+    els.aiBtn.title = on ? 'Đang dịch bằng AI (Gemini) · bấm để quay về Google' : 'Dịch bằng AI (Gemini) cho mọi lần dịch';
+  }
   function setMode(m) {
     closeWordPop(); els.panel.querySelectorAll('.pop').forEach((x) => x.remove());
     mode = m;
@@ -652,6 +664,7 @@
   ST.onSettings((ch) => {
     if (ch.sidebarSide || ch.sidebarWidth || ch.sidebarPush) applyLayout();
     if ((ch.langA || ch.langB) && open && mode) setMode(mode);
+    if (ch.engine) markAi();
   });
   ST.sidebarRefresh = applyLayout;
   ST.handlers.toggleSidebar = () => toggle();
