@@ -133,7 +133,7 @@ async function gemini(texts, to, s) {
 async function translate({ texts, to = 'auto', from = 'auto', engine }) {
   const s = await getSettings();
   await cacheLoaded;
-  engine = engine === 'gemini' ? 'gemini' : 'google';
+  engine = (engine || s.engine) === 'gemini' ? 'gemini' : 'google';
   const single = texts.length === 1;
   let target = to === 'auto' ? s.langA : to;
 
