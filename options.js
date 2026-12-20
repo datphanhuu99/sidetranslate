@@ -31,6 +31,36 @@
     });
   }
 
+  // danh sách Gemini model hỗ trợ generateContent, lấy theo API key
+  const gmList = document.getElementById('gmList'), gmStatus = document.getElementById('gmStatus');
+  const loadModels = async () => {
+    const key = document.querySelector('[data-k=geminiKey]').value.trim();
+    gmList.replaceChildren();
+    if (!key) { gmStatus.textContent = 'Nhập API key để tải danh sách model'; return; }
+    gmStatus.textContent = 'Đang tải danh sách model…';
+    try {
+      const names = []; let page = '';
+      do {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=' + encodeURIComponent(key) + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error && j.error.message || 'HTTP ' + r.status);
+        for (const m of j.models || []) {
+          if ((m.supportedGenerationMethods || []).includes('generateContent')) names.push([m.name.replace(/^models\//, ''), m.displayName || '']);
+        }
+        page = j.nextPageToken;
+      } while (page);
+      names.sort((a, b) => a[0].localeCompare(b[0]));
+      for (const [id, label] of names) gmList.append(new Option(label, id));
+      const cur = document.querySelector('[data-k=geminiModel]').value.trim().replace(/^models\//, '');
+      gmStatus.textContent = names.length + ' model dùng được' + (cur && !names.some((n) => n[0] === cur) ? ' · model đang nhập không có trong danh sách' : '') + '. Bấm vào ô để chọn.';
+    } catch (e) {
+      gmStatus.textContent = 'Không tải được danh sách: ' + e.message;
+    }
+  };
+  document.querySelector('[data-k=geminiKey]').addEventListener('change', loadModels);
+  document.querySelector('[data-k=geminiModel]').addEventListener('change', loadModels);
+  loadModels();
+
   // bảng màu: chấm màu có sẵn + chọn màu tự do + mặc định
   const colorRows = [];
   for (const box of document.querySelectorAll('[data-color]')) {

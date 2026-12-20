@@ -91,7 +91,7 @@
         <div class="c"><select class="field" data-k="engine"><option value="google">Google Translate</option><option value="builtin">Có sẵn của trình duyệt</option></select></div></div>
       <div class="row"><div class="t"><b>Gemini API key</b><small>Chỉ dùng khi bấm nút Gemini. Lấy key ở <a href="https://aistudio.google.com/apikey" target="_blank">AI Studio</a></small></div>
         <div class="c"><input type="password" class="field" data-k="geminiKey" placeholder="AIza…"></div></div>
-      <div class="row"><div class="t"><b>Gemini model</b></div><div class="c"><input type="text" class="field" data-k="geminiModel"></div></div>
+      <div class="row"><div class="t"><b>Gemini model</b><small id="gmStatus">Nhập API key để tải danh sách model</small></div><div class="c"><input type="text" class="field" data-k="geminiModel" list="gmList" autocomplete="off"><datalist id="gmList"></datalist></div></div>
     </div>
   </section>
 
