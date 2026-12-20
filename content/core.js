@@ -36,11 +36,16 @@ ST.bg = (msg) => new Promise((res, rej) => {
 });
 
 ST._builtin = {};
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 async function builtinTranslate(texts, to) {
   if (!('Translator' in self)) throw new Error('no builtin');
   let src = 'en';
   if ('LanguageDetector' in self) {
-    ST._det = ST._det || await LanguageDetector.create();
+    if (!ST._det) {
+      // model chưa tải xong thì tải ngầm, lần này dùng Google (create có thể treo khi đang tải)
+      if (await LanguageDetector.availability() !== 'available') { LanguageDetector.create().catch(() => {}); throw new Error('detector not ready'); }
+      ST._det = await LanguageDetector.create();
+    }
     const r = await ST._det.detect(texts.join(' ').slice(0, 1000));
     if (r[0] && r[0].detectedLanguage !== 'und') src = r[0].detectedLanguage;
   } else throw new Error('no detector');
@@ -51,6 +56,7 @@ async function builtinTranslate(texts, to) {
   if (!ST._builtin[key]) {
     const avail = await Translator.availability({ sourceLanguage: src, targetLanguage: tgt });
     if (avail === 'unavailable') throw new Error('builtin unavailable');
+    if (avail !== 'available') { Translator.create({ sourceLanguage: src, targetLanguage: tgt }).catch(() => {}); throw new Error('builtin downloading'); }
     ST._builtin[key] = await Translator.create({ sourceLanguage: src, targetLanguage: tgt });
   }
   const tr = ST._builtin[key];
@@ -66,7 +72,7 @@ ST.translate = async (texts, opts = {}) => {
   const to = opts.to || 'auto';
   let r;
   if (opts.engine !== 'gemini' && ST.s.engine === 'builtin') {
-    try { r = await builtinTranslate(arr, to); } catch (e) { r = null; }
+    try { r = await withTimeout(builtinTranslate(arr, to), 8000, 'builtin timeout'); } catch (e) { r = null; }
   }
   if (!r) r = await ST.bg({ type: 'translate', texts: arr, to, engine: opts.engine });
   return Array.isArray(texts) ? r : { text: r.translations[0], detected: r.detected[0], to: r.to };

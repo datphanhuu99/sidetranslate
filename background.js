@@ -43,7 +43,9 @@ async function gFetch(url, opts) {
   for (let attempt = 0; ; attempt++) {
     await gSlot();
     let r;
-    try { r = await fetch(url, opts); } finally { gRelease(); }
+    try { r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(20000) }, opts)); }
+    catch (e) { throw new Error(e.name === 'TimeoutError' ? 'Google không phản hồi (quá 20s)' : 'Lỗi mạng: ' + e.message); }
+    finally { gRelease(); }
     if ((r.status !== 429 && r.status !== 503) || attempt >= 3) {
       if (!r.ok) throw new Error('Google HTTP ' + r.status + (r.status === 429 ? ' (Google đang giới hạn, thử lại sau ít phút)' : ''));
       return r;
@@ -107,6 +109,7 @@ async function gemini(texts, to, s) {
     encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(s.geminiKey);
   const r = await fetch(url, {
     method: 'POST',
+    signal: AbortSignal.timeout(90000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
