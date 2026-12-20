@@ -107,18 +107,23 @@ async function gemini(texts, to, s) {
   const model = String(s.geminiModel || '').trim().replace(/^models\//, '').replace(/\s+/g, '-').toLowerCase() || ST_DEFAULTS.geminiModel;
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
     encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(s.geminiKey);
-  const r = await fetch(url, {
-    method: 'POST',
-    signal: AbortSignal.timeout(90000),
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-    })
-  });
-  const j = await r.json();
+  // Dịch không cần "suy nghĩ": tắt/giảm thinking cho nhanh. Model không nhận cấu hình nào thì thử cái tiếp theo.
+  const thinkOpts = [{ thinkingBudget: 0 }, { thinkingLevel: 'low' }, { thinkingBudget: 128 }, null];
+  let r, j;
+  for (const think of thinkOpts) {
+    const generationConfig = { responseMimeType: 'application/json', temperature: 0.2 };
+    if (think) generationConfig.thinkingConfig = think;
+    r = await fetch(url, {
+      method: 'POST',
+      signal: AbortSignal.timeout(90000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig })
+    });
+    j = await r.json();
+    if (r.ok || r.status !== 400 || !/think/i.test(j.error && j.error.message || '')) break;
+  }
   if (!r.ok) throw new Error('Gemini: ' + (j.error && j.error.message || r.status));
-  const txt = j.candidates[0].content.parts.map((p) => p.text).join('');
+  const txt = j.candidates[0].content.parts.filter((p) => !p.thought).map((p) => p.text).join('');
   const arr = JSON.parse(txt);
   if (!Array.isArray(arr) || arr.length !== texts.length) throw new Error('Gemini trả kết quả sai định dạng');
   return arr.map((t) => ({ t: String(t), d: 'auto' }));
