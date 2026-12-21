@@ -184,7 +184,7 @@
       line-height: 1.55; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
     .o { opacity: .85; }
     .tr { color: var(--yt-tr, #ffe08a); }
-    .box { user-select: text; } .line::selection, .w::selection { background: rgba(110,180,255,.5); }
+    .box { user-select: text; -webkit-user-select: text; } .line::selection, .w::selection { background: rgba(110,180,255,.5); }
     .w { cursor: pointer; border-radius: 3px; }
     .w:hover, .w.on { background: rgba(255,224,138,.35); }
     .pop { position: absolute; left: 50%; transform: translateX(-50%); width: min(420px, 80%); max-height: 45%; overflow: auto;
@@ -297,10 +297,15 @@
     box.addEventListener('mouseup', (e) => {
       e.stopPropagation();
       setTimeout(() => {
-        const sel = overlayRoot.getSelection ? overlayRoot.getSelection() : getSelection();
+        const sel = (overlayRoot.getSelection && overlayRoot.getSelection()) || getSelection();
         const text = sel ? sel.toString().replace(/\s+/g, ' ').trim() : '';
-        if (!text || !/\s/.test(text) || !box.contains(sel.anchorNode)) return;
-        const el = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+        if (!text) return;
+        // anchorNode có thể bị đổi thành host của shadow DOM → khi đó lấy dòng phụ đề đầu tiên
+        let el = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+        if (!el || !box.contains(el)) {
+          if (sel.anchorNode !== overlayHost && !(el && el.contains(overlayHost))) return; // vùng chọn ở chỗ khác
+          el = box.querySelector('.line') || box;
+        }
         const line = el.closest('.line');
         clearTimeout(popT); showPop(el.closest('.w') || el, line ? line._to : ST.s.langB, text);
       }, 0);
