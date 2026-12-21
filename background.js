@@ -237,6 +237,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return true;
   }
   if (msg.type === 'openOptions') chrome.runtime.openOptionsPage();
+  if (msg.type === 'frameSel') { // bôi đen trong iframe → frame chính (sidebar)
+    if (sender.tab && sender.frameId) sendTab(sender.tab.id, { type: 'frameSel', text: msg.text });
+    return;
+  }
   if (msg.type === 'tabCmd') {
     chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => (t ? sendTab(t.id, msg.msg) : { error: 'no tab' })).then(reply);
     return true;

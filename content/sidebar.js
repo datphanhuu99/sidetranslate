@@ -669,4 +669,8 @@
   ST.sidebarRefresh = applyLayout;
   ST.handlers.toggleSidebar = () => toggle();
   ST.handlers.sidebarText = ({ text }) => ST.sidebarText(text);
+  // Bôi đen trong iframe (vd. PDF trên Slack): sidebar đang mở → đưa vào sidebar
+  ST.handlers.frameSel = ({ text }) => {
+    if (text && ST.s.selectionToSidebar && ST.sidebarIsOpen && ST.sidebarIsOpen()) ST.sidebarText(text);
+  };
 })();

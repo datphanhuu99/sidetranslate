@@ -164,6 +164,8 @@
 
   ST.handlers.translateSelection = ({ text }) => {
     const info = selectionInfo();
+    // Vùng chọn nằm trong iframe (không đọc được từ đây) và sidebar đang mở → dịch trong sidebar
+    if (!info && text && ST.sidebarIsOpen && ST.sidebarIsOpen() && ST.sidebarText) return ST.sidebarText(text);
     const rect = info ? info.rect : lastRect || { left: innerWidth / 2 - 190, top: 80, bottom: 80 };
     showBubble((info && info.text) || text, rect);
   };
