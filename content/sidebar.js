@@ -65,7 +65,11 @@
     .srcview { font-size: 15px; line-height: 1.6; white-space: pre-wrap; max-height: 40vh; overflow: auto; cursor: text; padding: 2px 0; }
     .words-src { padding: 10px 12px; font-size: 15px; line-height: 1.8; }
     .wd { border-radius: 4px; cursor: pointer; padding: 0 1px; }
-    .wd:hover, .wd.on { background: var(--accent-soft); color: var(--accent-text); }
+    .wd:hover { background: var(--accent-soft); }
+    .wd.on { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+    .transcript ::selection, .srcview ::selection, .words-src ::selection { background: var(--accent-soft); color: inherit; }
+    .dict.phrase .hd .w { font-size: 13px; font-weight: 500; color: var(--text-2); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dict .more { align-self: flex-start; font-size: 12px; color: var(--accent-text); background: none; border: 0; padding: 2px 0; cursor: pointer; }
     .pop { position: fixed; z-index: 5; width: min(340px, calc(100% - 24px)); max-height: 60vh; overflow: auto; box-shadow: var(--shadow);
       background: var(--bg); }
 
@@ -279,8 +283,8 @@
   function playWord(d) {
     if (d.audio) { const a = new Audio(d.audio); a.play().catch(() => ST.speak(d.word, d.from)); } else ST.speak(d.word, d.from);
   }
-  function renderDict(d, compact) {
-    const box = ST.el('div', { class: 'card dict' });
+  function renderDict(d, compact, onMore) {
+    const box = ST.el('div', { class: 'card dict' + (d.dict && !d.dict.length && /\s/.test(d.word || '') ? ' phrase' : '') });
     if (d.error) { box.append(ST.el('div', { class: 'err', text: d.error })); return box; }
     const star = ST.btn('star', '', { cls: 'sm', title: 'Lưu vào từ vựng', onclick: async () => {
       await ST.saveVocab({ text: d.word, translation: d.trans, from: d.from, to: d.to }); star.classList.add('active');
@@ -289,7 +293,7 @@
       d.phonetic ? ST.el('span', { class: 'ph', text: d.phonetic.startsWith('/') ? d.phonetic : '/' + d.phonetic + '/' }) : '',
       ST.btn('volume-2', '', { cls: 'sm', title: 'Phát âm', onclick: () => playWord(d) }), star),
       ST.el('div', { class: 'tr', text: d.trans }));
-    const n = compact ? 2 : 99;
+    const n = compact ? 1 : 99;
     for (const g of d.dict.slice(0, n)) box.append(ST.el('div', {}, ST.el('span', { class: 'pos', text: g.pos }),
       ST.el('div', { class: 'terms' }, ...g.terms.slice(0, compact ? 5 : 8).map((t) => ST.el('span', { class: 'term', text: t.w, title: t.back.join(', ') })))));
     if (d.defs.length) {
@@ -297,42 +301,70 @@
       for (const g of d.defs.slice(0, n)) box.append(ST.el('div', {}, ST.el('span', { class: 'pos', text: g.pos }),
         ...g.list.slice(0, compact ? 2 : 4).flatMap((x, i) => [ST.el('div', { class: 'def', text: (i + 1) + '. ' + x.g }), x.ex ? ST.el('div', { class: 'ex', text: x.ex }) : ''])));
     }
-    if (d.examples.length) {
-      box.append(ST.el('div', { class: 'sec', text: 'Câu mẫu' }), ...d.examples.slice(0, compact ? 2 : 6).map((e) => ST.el('div', { class: 'ex', text: e })));
+    if (d.examples.length && !compact) {
+      box.append(ST.el('div', { class: 'sec', text: 'Câu mẫu' }), ...d.examples.slice(0, 6).map((e) => ST.el('div', { class: 'ex', text: e })));
     }
+    // bản gọn: chỉ nghĩa chính, phần còn lại mở khi cần (progressive disclosure)
+    if (compact && onMore && (d.dict.length > 1 || d.defs.length > 1 || d.examples.length || d.defs.some((g) => g.list.length > 2)))
+      box.append(ST.el('button', { class: 'more', text: 'Xem thêm nghĩa, câu mẫu', onclick: (e) => { e.stopPropagation(); onMore(); } }));
     return box;
   }
   // popup từ điển khi rê chuột vào từ (.wd) trong root; dùng cho tab Dịch và tab Phụ đề
   let closeWordPop = () => {};
   function wordPopup(box, to) {
     let pop = null, hoverT = 0, pinned = false;
-    const close = () => { pop && pop.remove(); pop = null; pinned = false; box.querySelectorAll('.wd.on').forEach((x) => x.classList.remove('on')); };
+    const close = () => {
+      if (!pop) return;
+      pop.remove(); pop = null; pinned = false; box.querySelectorAll('.wd.on').forEach((x) => x.classList.remove('on'));
+      // bỏ vùng bôi đen còn sót trong box để không còn mảng xanh che chữ
+      const root = box.getRootNode(), sel = root.getSelection ? root.getSelection() : getSelection();
+      if (sel && sel.anchorNode && box.contains(sel.anchorNode)) sel.removeAllRanges();
+    };
+    // Esc hoặc bấm ra ngoài popup/chữ thì đóng
+    if (!box._popKeys) {
+      box._popKeys = true;
+      els.panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeWordPop(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeWordPop(); });
+      els.panel.addEventListener('mousedown', (e) => {
+        const p = e.composedPath();
+        if (!p.some((x) => x.classList && (x.classList.contains('pop') || x.classList.contains('wd')))) closeWordPop();
+      });
+    }
     // word/toFn: tra từ không nằm trong span (vd. chữ bôi đen trong ô nhập), span chỉ dùng làm mốc vị trí
-    const show = async (span, pin, word = span.textContent, toFn = span._to) => {
-      box.querySelectorAll('.wd.on').forEach((x) => x.classList.remove('on')); span.classList.add('on');
-      pop && pop.remove();
-      pop = ST.el('div', { class: 'card pop dict' }, ...loading());
-      const r = span.getBoundingClientRect(), pr = els.panel.getBoundingClientRect();
-      pop.style.left = (pr.left + 12) + 'px'; pop.style.width = (pr.width - 24) + 'px';
-      // đặt phía có nhiều chỗ hơn, giới hạn chiều cao theo chỗ trống để luôn lăn được tới cuối
-      const spaceBelow = innerHeight - r.bottom - 14, spaceAbove = r.top - 14;
-      if (spaceBelow >= 240 || spaceBelow >= spaceAbove) {
-        pop.style.top = (r.bottom + 6) + 'px'; pop.style.maxHeight = Math.max(120, spaceBelow) + 'px';
+    // đặt popup không che chữ đang tra: ưu tiên phía dưới nếu vừa đủ, không thì phía trên, cuối cùng là phía rộng hơn
+    const place = (el, r) => {
+      const pr = els.panel.getBoundingClientRect();
+      el.style.left = (pr.left + 12) + 'px'; el.style.width = (pr.width - 24) + 'px';
+      el.style.maxHeight = 'none'; el.style.top = '0px';
+      const h = el.offsetHeight, below = innerHeight - r.bottom - 14, above = r.top - 14;
+      if (h <= below || (h > above && below >= above)) {
+        el.style.top = (r.bottom + 6) + 'px'; el.style.maxHeight = Math.max(120, below) + 'px';
       } else {
-        const h = Math.min(spaceAbove, innerHeight * 0.6);
-        pop.style.top = Math.max(8, r.top - 6 - h) + 'px'; pop.style.maxHeight = h + 'px';
+        const hh = Math.min(h, above);
+        el.style.top = Math.max(8, r.top - 6 - hh) + 'px'; el.style.maxHeight = hh + 'px';
       }
+    };
+    const show = async (span, pin, word = span.textContent, toFn = span._to, rect = null) => {
+      box.querySelectorAll('.wd.on').forEach((x) => x.classList.remove('on')); if (!rect) span.classList.add('on');
+      pop && pop.remove();
+      const r = rect || span.getBoundingClientRect();
+      pop = ST.el('div', { class: 'card pop dict' }, ...loading());
+      pop.style.position = 'fixed';
       pinned = pin;
-      const me = pop; els.panel.append(me);
+      const me = pop; els.panel.append(me); place(me, r);
       // bôi đen nhiều từ: dịch cả cụm thay vì tra từ điển
       const d = /\s/.test(word.trim()) ? await phraseReq(word.trim(), (toFn || to)()) : await dictReq(word, (toFn || to)());
       if (me !== pop) return;
-      const card = renderDict(d, true); card.classList.add('pop'); card.style.cssText = me.style.cssText;
-      card.addEventListener('mouseenter', () => clearTimeout(hoverT));
-      card.addEventListener('mouseleave', () => { if (!pinned) hoverT = setTimeout(close, 300); });
-      card.prepend(ST.el('div', { style: 'position:absolute;right:6px;top:6px' }, ST.btn('x', '', { cls: 'sm', onclick: close })));
-      card.style.position = 'fixed';
-      me.replaceWith(card); pop = card;
+      const mount = (compact) => {
+        const card = renderDict(d, compact, () => mount(false)); card.classList.add('pop');
+        card.addEventListener('mouseenter', () => clearTimeout(hoverT));
+        card.addEventListener('mouseleave', () => { if (!pinned) hoverT = setTimeout(close, 300); });
+        card.addEventListener('click', () => { pinned = true; }); // đã bấm vào popup thì giữ lại
+        card.prepend(ST.el('div', { style: 'position:absolute;right:6px;top:6px' }, ST.btn('x', '', { cls: 'sm', title: 'Đóng (Esc)', onclick: close })));
+        card.style.position = 'fixed';
+        pop.replaceWith(card); pop = card; place(card, r);
+      };
+      mount(true);
     };
     closeWordPop(); closeWordPop = close;
     // tách text thành các span .wd; pinOnClick=false thì click để phần tử cha xử lý (vd. tua video)
@@ -341,7 +373,9 @@
         if (!p.isWordLike) { parent.append(p.segment); continue; }
         const sp = ST.el('span', { class: 'wd', text: p.segment });
         if (toFn) sp._to = toFn;
-        sp.addEventListener('mouseenter', (e) => { if (e.buttons) return; clearTimeout(hoverT); if (!pinned) hoverT = setTimeout(() => show(sp, false), 350); });
+        // hover intent: chỉ mở khi chuột dừng trên từ ~400ms, lướt qua thì không bật
+        const arm = (e) => { if (e.buttons || pinned) return; clearTimeout(hoverT); hoverT = setTimeout(() => show(sp, false), 400); };
+        sp.addEventListener('mouseenter', arm); sp.addEventListener('mousemove', arm);
         sp.addEventListener('mouseleave', () => { clearTimeout(hoverT); if (!pinned) hoverT = setTimeout(() => { if (pop && !pop.matches(':hover')) close(); }, 300); });
         if (pinOnClick) sp.addEventListener('click', () => { clearTimeout(hoverT); show(sp, true); });
         parent.append(sp);
@@ -357,11 +391,12 @@
         const el = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
         const wd = el.closest('.wd');
         selClick = true; setTimeout(() => (selClick = false), 300);
-        box._lookup && box._lookup(wd || el, text, wd && wd._to);
+        let rect = null; try { rect = sel.getRangeAt(0).getBoundingClientRect(); } catch (e) {}
+        box._lookup && box._lookup(wd || el, text, wd && wd._to, rect && rect.height ? rect : null);
       }, 0));
       box.addEventListener('click', (e) => { if (selClick) { e.stopPropagation(); e.preventDefault(); selClick = false; } }, true);
     }
-    box._lookup = (anchor, word, toFn) => { clearTimeout(hoverT); show(anchor, true, word, toFn); };
+    box._lookup = (anchor, word, toFn, rect) => { clearTimeout(hoverT); show(anchor, true, word, toFn, rect); };
     add.lookup = (anchor, word, toFn) => { clearTimeout(hoverT); show(anchor, true, word, toFn); };
     return add;
   }
