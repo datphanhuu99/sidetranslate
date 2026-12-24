@@ -20,7 +20,7 @@
     }
     if (!text.trim()) return;
     const old = el.style.outline;
-    el.style.outline = '2px solid #0969da';
+    el.style.outline = '2px solid ' + (ST.s.accentColor || '#6366f1');
     try {
       const r = await ST.translate(text.trim());
       el.focus();
@@ -37,8 +37,9 @@
           el.dispatchEvent(new Event('input', { bubbles: true }));
         }
       }
+      ST.toast('Đã dịch sang ' + ST.langName(r.to) + ' · Ctrl+Z để hoàn tác');
     } catch (e) {
-      console.warn('[SideTranslate]', e.message);
+      ST.toast('Không dịch được: ' + e.message, { error: true, ms: 5000 });
     } finally {
       el.style.outline = old;
     }

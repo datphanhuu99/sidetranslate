@@ -283,6 +283,7 @@
     for (const g of (d.defs || []).slice(0, 2)) kids.push(ST.el('div', { class: 'def' }, ST.el('span', { class: 'pos', text: g.pos }), (g.list[0] && g.list[0].g) || ''));
     pop.replaceChildren(...kids);
   }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && popEl) { e.stopPropagation(); resume(); } }, true);
   function hookBox(box) {
     if (box._hooked) return; box._hooked = true;
     box.addEventListener('mouseenter', () => {

@@ -162,7 +162,15 @@
   });
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
-  addEventListener('scroll', () => { if (btn) { btn.remove(); btn = null; } }, true);
+  // cuộn trang: popup bám theo đoạn bôi đen; cuộn trong popup thì bỏ qua
+  addEventListener('scroll', (e) => {
+    if (btn) { btn.remove(); btn = null; }
+    if (!bubble || (ui && e.composedPath().includes(ui.host))) return;
+    const sel = getSelection();
+    if (!sel.rangeCount || !sel.toString().trim()) return;
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) hide(); else place(bubble, r);
+  }, true);
 
   ST.handlers.translateSelection = ({ text }) => {
     const info = selectionInfo();

@@ -32,7 +32,7 @@
     e.preventDefault();
     const text = $('q').value.trim(); if (!text) return;
     $('out').className = 'out muted'; $('out').textContent = 'Đang dịch…';
-    const r = await chrome.runtime.sendMessage({ type: 'translate', texts: [text], to: 'auto' });
+    const r = await chrome.runtime.sendMessage({ type: 'translate', texts: [text], to: 'auto' }).catch((e) => ({ error: e.message })) || { error: 'Không có phản hồi' };
     $('out').className = r.error ? 'out err' : 'out trans';
     $('out').textContent = r.error || r.translations[0];
   });

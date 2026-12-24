@@ -130,6 +130,24 @@ ST.makeHost = (name, css) => {
 };
 
 ST.BASE_CSS = ST_THEME_CSS;
+
+// Thông báo ngắn (snackbar) ở cuối màn hình: phản hồi cho thao tác không có UI riêng (Alt+T, dịch trang, lỗi)
+let toastUi = null, toastT = 0;
+ST.toast = (text, { error = false, ms = 3000 } = {}) => {
+  if (window.top !== window && !ST.isPdf) return;
+  if (!toastUi) {
+    toastUi = ST.makeHost('toast', `.t { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(520px, calc(100vw - 32px));
+      padding: 10px 16px; border-radius: 10px; background: var(--text); color: var(--bg); font: 500 13.5px/1.45 var(--font);
+      box-shadow: var(--shadow-l); animation: tin .16s ease-out; }
+      .t.err { background: var(--danger); color: #fff; }
+      @keyframes tin { from { opacity: 0; transform: translate(-50%, 6px); } }`);
+    toastUi.el = ST.el('div', { class: 't', role: 'status', 'aria-live': 'polite' });
+  }
+  clearTimeout(toastT);
+  toastUi.el.className = 't' + (error ? ' err' : ''); toastUi.el.textContent = text;
+  toastUi.root.append(toastUi.el);
+  toastT = setTimeout(() => toastUi.el.remove(), ms);
+};
 ST._themeStyles = [];
 ST.ready.then(() => ST._themeStyles.forEach((e) => (e.textContent = stThemeOverride(ST.s))));
 ST.onSettings((ch) => {

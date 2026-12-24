@@ -2,7 +2,7 @@
 (() => {
   const SEL = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, td, th, figcaption, summary, caption, [role="heading"]';
   const SKIP = 'script, style, noscript, code, pre, textarea, input, select, svg, math, [contenteditable="true"], .st-trans, [' + ST.HOST_ATTR + ']';
-  let on = false, io = null, mo = null, queue = new Set(), timer = null, styleEl = null;
+  let errAt = 0, on = false, io = null, mo = null, queue = new Set(), timer = null, styleEl = null;
 
   function candidates(root) {
     const list = [];
@@ -35,7 +35,12 @@
         if (!t || t.trim().toLowerCase() === texts[i].toLowerCase() || ST.base(r.detected[i]) === ST.base(ST.s.langA)) return;
         el.append(ST.el('font', { class: 'st-trans', text: t }));
       });
-    }).catch((e) => console.warn('[SideTranslate]', e.message));
+    }).catch((e) => {
+      // lỗi (vd. Google giới hạn) → báo một lần, trả các đoạn về hàng chờ để thử lại sau
+      if (!on) return;
+      if (Date.now() - errAt > 30000) { errAt = Date.now(); ST.toast('Dịch trang bị gián đoạn: ' + e.message + ' · sẽ thử lại', { error: true, ms: 5000 }); }
+      setTimeout(() => { if (on) batch.forEach((el) => io.observe(el)); }, 8000);
+    });
     if (queue.size) timer = setTimeout(flush, 500);
   }
 
@@ -67,7 +72,7 @@
     styleEl && styleEl.remove();
   }
 
-  ST.togglePage = () => { on ? stop() : start(); ST.sidebarRefresh && ST.sidebarRefresh(); ST.fabUpdate && ST.fabUpdate(); };
+  ST.togglePage = () => { on ? stop() : start(); ST.toast(on ? 'Đang dịch trang song ngữ · Alt+P để tắt' : 'Đã tắt dịch trang'); ST.sidebarRefresh && ST.sidebarRefresh(); ST.fabUpdate && ST.fabUpdate(); };
   ST.handlers.togglePage = ST.togglePage;
 
   ST.ready.then(() => {
