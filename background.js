@@ -107,7 +107,7 @@ async function gemini(texts, to, s) {
   // chuẩn hoá tên model người dùng nhập: bỏ "models/", khoảng trắng; trống thì dùng mặc định
   const model = String(s.geminiModel || '').trim().replace(/^models\//, '').replace(/\s+/g, '-').toLowerCase() || ST_DEFAULTS.geminiModel;
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(s.geminiKey);
+    encodeURIComponent(model) + ':generateContent';
   // Dịch không cần "suy nghĩ": tắt/giảm thinking cho nhanh. Mỗi model nhận cấu hình khác nhau (có model báo
   // "invalid argument" chung chung) → gặp 400 thì thử cấu hình tiếp theo, nhớ cấu hình chạy được cho từng model.
   const variants = [
@@ -128,10 +128,10 @@ async function gemini(texts, to, s) {
     r = await fetch(url, {
       method: 'POST',
       signal: AbortSignal.timeout(90000),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.geminiKey },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig })
     });
-    j = await r.json();
+    j = await r.json().catch(() => ({}));
     if (r.ok) { geminiVariant.set(model, vi); break; }
     if (r.status !== 400) break;
   }
@@ -152,7 +152,7 @@ async function translate({ texts, to = 'auto', from = 'auto', engine }) {
   let target = to === 'auto' ? s.langA : to;
 
   const run = async (tgt) => {
-    const res = new Array(texts.length); const miss = [];
+    const res = new Array(texts.length); const miss = []; let fellBack = false;
     texts.forEach((t, i) => {
       const c = cacheGet(engine + '|' + tgt + '|' + t);
       if (c) res[i] = c; else miss.push(i);
@@ -160,9 +160,12 @@ async function translate({ texts, to = 'auto', from = 'auto', engine }) {
     if (miss.length) {
       const src = miss.map((i) => texts[i]);
       let got;
-      if (engine === 'gemini') got = await gemini(src, tgt, s);
-      else got = single ? [await googleOne(src[0], tgt, from)] : await googleMany(src, tgt, from);
-      miss.forEach((i, n) => { res[i] = got[n]; cacheSet(engine + '|' + tgt + '|' + texts[i], got[n]); });
+      if (engine === 'gemini') {
+        // Gemini lỗi (mạng/quota/key) → tạm dùng Google để không mất bản dịch
+        try { got = await gemini(src, tgt, s); }
+        catch (e) { if (!s.geminiKey) throw e; got = single ? [await googleOne(src[0], tgt, from)] : await googleMany(src, tgt, from); fellBack = true; }
+      } else got = single ? [await googleOne(src[0], tgt, from)] : await googleMany(src, tgt, from);
+      miss.forEach((i, n) => { res[i] = got[n]; if (!fellBack) cacheSet(engine + '|' + tgt + '|' + texts[i], got[n]); });
     }
     return res;
   };
