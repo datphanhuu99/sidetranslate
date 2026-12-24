@@ -21,7 +21,6 @@
     "storage",
     "contextMenus",
     "scripting",
-    "activeTab",
     "webNavigation",
     "webRequest"
   ],
