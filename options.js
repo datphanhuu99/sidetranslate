@@ -41,7 +41,7 @@
     try {
       const names = []; let page = '';
       do {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=' + encodeURIComponent(key) + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000' + (page ? '&pageToken=' + encodeURIComponent(page) : ''), { headers: { 'x-goog-api-key': key } });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error && j.error.message || 'HTTP ' + r.status);
         for (const m of j.models || []) {
